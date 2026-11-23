@@ -34,8 +34,9 @@ const loginLimiter = rateLimit({
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 },
-  fileFilter: (_req: Express.Request, file: Express.Multer.File, cb: FileFilterCallback) =>
-    cb(null, ["image/jpeg", "image/png", "image/webp"].includes(file.mimetype)),
+  fileFilter: (_req, file, cb) => {
+    cb(null, ["image/jpeg", "image/png", "image/webp"].includes(file.mimetype));
+  },
 });
 
 const cleanItem = (item: {
@@ -44,9 +45,28 @@ const cleanItem = (item: {
   description: string;
   price: unknown;
   imageUrl: string | null;
+  imageKey?: string | null;
   isAvailable: boolean;
   category: { id: string; name: string };
-}) => ({ ...item, price: Number(item.price) });
+}) => ({ ...item, price: Number(item.price), imageKey: item.imageKey ?? null });
+
+async function deleteCloudinaryImage(imageKey?: string | null, imageUrl?: string | null) {
+  try {
+    let publicId = imageKey;
+    if (!publicId && imageUrl && imageUrl.includes("cloudinary.com")) {
+      const match = imageUrl.match(/\/image\/upload\/(?:v\d+\/)?(.+?)(?:\.[a-zA-Z0-9]+)?$/);
+      if (match && match[1]) {
+        publicId = decodeURIComponent(match[1]);
+      }
+    }
+    if (publicId && env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_API_KEY && env.CLOUDINARY_API_SECRET) {
+      await cloudinary.uploader.destroy(publicId);
+      console.log(`Cloudinary image deleted: ${publicId}`);
+    }
+  } catch (err) {
+    console.error("Failed to delete image from Cloudinary:", err);
+  }
+}
 
 // ── Public endpoints ──────────────────────────────────────────────────────────
 
@@ -227,6 +247,11 @@ app.put("/api/menu/:id", requireAuth, async (req, res, next) => {
     const existing = await db.menuItem.findUnique({ where: { id } });
     if (!existing) return res.status(404).json({ error: "Menu item not found" });
 
+    // If an image is updated with a different one, delete the old image from Cloudinary
+    if (input.imageUrl && existing.imageUrl && input.imageUrl !== existing.imageUrl) {
+      await deleteCloudinaryImage(existing.imageKey, existing.imageUrl);
+    }
+
     const item = await db.menuItem.update({
       where: { id: existing.id },
       data: {
@@ -252,8 +277,10 @@ app.delete("/api/menu/:id", requireAuth, async (req, res, next) => {
     const item = await db.menuItem.findUnique({ where: { id } });
     if (!item) return res.status(404).json({ error: "Menu item not found" });
 
+    // Delete image from Cloudinary
+    await deleteCloudinaryImage(item.imageKey, item.imageUrl);
+
     await db.menuItem.delete({ where: { id: item.id } });
-    if (item.imageKey) await db.uploadCleanup.create({ data: { objectKey: item.imageKey } });
     res.status(204).send();
   } catch (e) {
     next(e);
