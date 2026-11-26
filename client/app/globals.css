@@ -29,3 +29,37 @@ textarea {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* Premium Row Deletion Animations */
+@keyframes deleteRowStripes {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 56px 0;
+  }
+}
+
+@keyframes deleteRowPulse {
+  0%, 100% {
+    background-color: rgba(254, 242, 242, 0.75);
+    border-color: rgba(248, 113, 113, 0.4);
+  }
+  50% {
+    background-color: rgba(254, 226, 226, 0.95);
+    border-color: rgba(239, 68, 68, 0.8);
+  }
+}
+
+.animate-delete-row {
+  position: relative;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(239, 68, 68, 0.05),
+    rgba(239, 68, 68, 0.05) 12px,
+    rgba(239, 68, 68, 0.12) 12px,
+    rgba(239, 68, 68, 0.12) 24px
+  ) !important;
+  background-size: 56px 56px !important;
+  animation: deleteRowStripes 1.2s linear infinite, deleteRowPulse 2s ease-in-out infinite !important;
+}

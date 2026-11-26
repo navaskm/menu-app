@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, useRef, FormEvent, ChangeEvent } from "react";
 import Link from "next/link";
-import { Plus, Edit2, Trash2, CheckCircle2, XCircle, ArrowLeft, LogOut, RefreshCw, X, Camera, Upload } from "lucide-react";
+import { Plus, Edit2, Trash2, CheckCircle2, XCircle, ArrowLeft, LogOut, RefreshCw, X, Camera, Upload, Loader2 } from "lucide-react";
 
 export type Role = "OWNER" | "MANAGER";
 
@@ -40,6 +40,11 @@ export default function Dashboard({ role }: DashboardProps) {
   const [savingItem, setSavingItem] = useState(false);
   const [savingCategory, setSavingCategory] = useState(false);
   const [savingManager, setSavingManager] = useState(false);
+
+  // Deleting row states
+  const [deletingItemId, setDeletingItemId] = useState<string | null>(null);
+  const [deletingCategoryId, setDeletingCategoryId] = useState<string | null>(null);
+  const [deletingManagerId, setDeletingManagerId] = useState<string | null>(null);
 
   // Modal states
   const [itemModalOpen, setItemModalOpen] = useState(false);
@@ -259,6 +264,7 @@ export default function Dashboard({ role }: DashboardProps) {
 
   async function handleDeleteItem(id: string) {
     if (!confirm("Are you sure you want to delete this menu item?")) return;
+    setDeletingItemId(id);
     try {
       const res = await fetch(`${API}/api/menu/${id}`, {
         method: "DELETE",
@@ -270,6 +276,8 @@ export default function Dashboard({ role }: DashboardProps) {
       broadcastDataChange();
     } catch {
       setActionError("Failed to delete menu item");
+    } finally {
+      setDeletingItemId(null);
     }
   }
 
@@ -347,6 +355,7 @@ export default function Dashboard({ role }: DashboardProps) {
 
   async function handleDeleteCategory(id: string) {
     if (!confirm("Are you sure you want to delete this category?")) return;
+    setDeletingCategoryId(id);
     try {
       const res = await fetch(`${API}/api/categories/${id}`, {
         method: "DELETE",
@@ -362,6 +371,8 @@ export default function Dashboard({ role }: DashboardProps) {
       broadcastDataChange();
     } catch {
       setActionError("Failed to delete category");
+    } finally {
+      setDeletingCategoryId(null);
     }
   }
 
@@ -431,6 +442,7 @@ export default function Dashboard({ role }: DashboardProps) {
   async function handleDeleteManager(id: string) {
     if (!isOwner) return;
     if (!confirm("Are you sure you want to delete this manager?")) return;
+    setDeletingManagerId(id);
     try {
       const res = await fetch(`${API}/api/managers/${id}`, {
         method: "DELETE",
@@ -442,6 +454,8 @@ export default function Dashboard({ role }: DashboardProps) {
       broadcastDataChange();
     } catch {
       setActionError("Failed to delete manager");
+    } finally {
+      setDeletingManagerId(null);
     }
   }
 
@@ -647,59 +661,134 @@ export default function Dashboard({ role }: DashboardProps) {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#e5e1dc]">
-                      {menuItems.map((item) => (
-                        <tr key={item.id} className="hover:bg-[#faf8f5] transition-colors">
-                          <td className="px-4 py-3">
-                            <div className="flex items-center gap-3">
-                              {item.imageUrl ? (
-                                <img src={item.imageUrl} alt="" className="h-10 w-10 rounded-md object-cover" />
-                              ) : (
-                                <div className="grid h-10 w-10 place-items-center rounded-md bg-[#faf8f5] text-lg">🍔</div>
-                              )}
-                              <div>
-                                <span className="font-bold text-[#292524]">{item.name}</span>
-                                <p className="line-clamp-1 text-[11px] text-[#78716c] max-w-[320px]">{item.description}</p>
+                      {menuItems.map((item) => {
+                        const isDeleting = deletingItemId === item.id;
+                        return (
+                          <tr
+                            key={item.id}
+                            className={`transition-all duration-300 ${
+                              isDeleting
+                                ? "animate-delete-row border-l-4 border-l-red-500 shadow-[inset_0_1px_0_rgba(239,68,68,0.2),inset_0_-1px_0_rgba(239,68,68,0.2)] select-none"
+                                : "hover:bg-[#faf8f5] transition-colors"
+                            }`}
+                          >
+                            <td className="px-4 py-3">
+                              <div className="flex items-center gap-3">
+                                <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-md">
+                                  {item.imageUrl ? (
+                                    <img
+                                      src={item.imageUrl}
+                                      alt=""
+                                      className={`h-10 w-10 rounded-md object-cover transition-opacity ${
+                                        isDeleting ? "opacity-40 grayscale" : ""
+                                      }`}
+                                    />
+                                  ) : (
+                                    <div
+                                      className={`grid h-10 w-10 place-items-center rounded-md bg-[#faf8f5] text-lg transition-opacity ${
+                                        isDeleting ? "opacity-40" : ""
+                                      }`}
+                                    >
+                                      🍔
+                                    </div>
+                                  )}
+                                  {isDeleting && (
+                                    <div className="absolute inset-0 flex items-center justify-center bg-red-950/40 backdrop-blur-[1px]">
+                                      <Loader2 size={16} className="animate-spin text-red-200" />
+                                    </div>
+                                  )}
+                                </div>
+                                <div>
+                                  <div className="flex items-center gap-2">
+                                    <span
+                                      className={`font-bold transition-all ${
+                                        isDeleting
+                                          ? "text-red-700/80 line-through decoration-red-400"
+                                          : "text-[#292524]"
+                                      }`}
+                                    >
+                                      {item.name}
+                                    </span>
+                                    {isDeleting && (
+                                      <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700 animate-pulse tracking-wide uppercase">
+                                        Deleting...
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p
+                                    className={`line-clamp-1 text-[11px] max-w-[320px] transition-colors ${
+                                      isDeleting ? "text-red-400 line-through" : "text-[#78716c]"
+                                    }`}
+                                  >
+                                    {item.description}
+                                  </p>
+                                </div>
                               </div>
-                            </div>
-                          </td>
-                          <td className="px-4 py-3">
-                            <span className="rounded-full bg-[#faf8f5] px-2.5 py-1 text-[11px] font-medium text-[#78716c]">
-                              {item.category?.name}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3 font-bold text-[#e58b45]">₹{item.price}</td>
-                          <td className="px-4 py-3">
-                            <button
-                              onClick={() => handleToggleAvailability(item)}
-                              className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${item.isAvailable
-                                ? "bg-green-50 text-green-700 hover:bg-green-100"
-                                : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                            </td>
+                            <td className="px-4 py-3">
+                              <span
+                                className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                                  isDeleting
+                                    ? "bg-red-100/60 text-red-600 line-through"
+                                    : "bg-[#faf8f5] text-[#78716c]"
                                 }`}
+                              >
+                                {item.category?.name}
+                              </span>
+                            </td>
+                            <td
+                              className={`px-4 py-3 font-bold transition-colors ${
+                                isDeleting ? "text-red-400 line-through" : "text-[#e58b45]"
+                              }`}
                             >
-                              {item.isAvailable ? <CheckCircle2 size={13} /> : <XCircle size={13} />}
-                              {item.isAvailable ? "Available" : "Unavailable"}
-                            </button>
-                          </td>
-                          <td className="px-4 py-3 text-right">
-                            <div className="flex justify-end gap-2">
+                              ₹{item.price}
+                            </td>
+                            <td className="px-4 py-3">
                               <button
-                                onClick={() => openEditItemModal(item)}
-                                className="rounded p-1.5 text-[#78716c] hover:bg-[#fff7ed] hover:text-[#e58b45]"
-                                title="Edit"
+                                disabled={isDeleting}
+                                onClick={() => handleToggleAvailability(item)}
+                                className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                                  item.isAvailable
+                                    ? "bg-green-50 text-green-700 hover:bg-green-100"
+                                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                                } ${isDeleting ? "opacity-40 cursor-not-allowed pointer-events-none" : ""}`}
                               >
-                                <Edit2 size={15} />
+                                {item.isAvailable ? <CheckCircle2 size={13} /> : <XCircle size={13} />}
+                                {item.isAvailable ? "Available" : "Unavailable"}
                               </button>
-                              <button
-                                onClick={() => handleDeleteItem(item.id)}
-                                className="rounded p-1.5 text-[#78716c] hover:bg-red-50 hover:text-red-600"
-                                title="Delete"
-                              >
-                                <Trash2 size={15} />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
+                            </td>
+                            <td className="px-4 py-3 text-right">
+                              {isDeleting ? (
+                                <div className="inline-flex items-center gap-2 rounded-full border border-red-200/90 bg-white/90 px-3 py-1.5 text-[11px] font-bold text-red-600 shadow-[0_2px_8px_rgba(239,68,68,0.18)] backdrop-blur-sm">
+                                  <span className="relative flex h-2 w-2">
+                                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75"></span>
+                                    <span className="relative inline-flex h-2 w-2 rounded-full bg-red-600"></span>
+                                  </span>
+                                  <Loader2 size={13} className="animate-spin text-red-600" />
+                                  <span className="tracking-wide">Deleting...</span>
+                                </div>
+                              ) : (
+                                <div className="flex justify-end gap-2">
+                                  <button
+                                    onClick={() => openEditItemModal(item)}
+                                    className="rounded p-1.5 text-[#78716c] hover:bg-[#fff7ed] hover:text-[#e58b45]"
+                                    title="Edit"
+                                  >
+                                    <Edit2 size={15} />
+                                  </button>
+                                  <button
+                                    onClick={() => handleDeleteItem(item.id)}
+                                    className="rounded p-1.5 text-[#78716c] hover:bg-red-50 hover:text-red-600"
+                                    title="Delete"
+                                  >
+                                    <Trash2 size={15} />
+                                  </button>
+                                </div>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
                       {menuItems.length === 0 && (
                         <tr>
                           <td colSpan={5} className="py-12 text-center text-[#78716c]">
@@ -728,31 +817,73 @@ export default function Dashboard({ role }: DashboardProps) {
                     <tbody className="divide-y divide-[#e5e1dc]">
                       {categories.map((cat) => {
                         const count = menuItems.filter((m) => m.categoryId === cat.id).length;
+                        const isDeleting = deletingCategoryId === cat.id;
                         return (
-                          <tr key={cat.id} className="hover:bg-[#faf8f5] transition-colors">
-                            <td className="px-4 py-3 font-bold text-[#292524]">{cat.name}</td>
+                          <tr
+                            key={cat.id}
+                            className={`transition-all duration-300 ${
+                              isDeleting
+                                ? "animate-delete-row border-l-4 border-l-red-500 shadow-[inset_0_1px_0_rgba(239,68,68,0.2),inset_0_-1px_0_rgba(239,68,68,0.2)] select-none"
+                                : "hover:bg-[#faf8f5] transition-colors"
+                            }`}
+                          >
                             <td className="px-4 py-3">
-                              <span className="rounded-full bg-[#faf8f5] px-2.5 py-1 text-[11px] font-semibold text-[#78716c]">
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className={`font-bold transition-all ${
+                                    isDeleting
+                                      ? "text-red-700/80 line-through decoration-red-400"
+                                      : "text-[#292524]"
+                                  }`}
+                                >
+                                  {cat.name}
+                                </span>
+                                {isDeleting && (
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700 animate-pulse tracking-wide uppercase">
+                                    Deleting...
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+                            <td className="px-4 py-3">
+                              <span
+                                className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                                  isDeleting
+                                    ? "bg-red-100/60 text-red-600 line-through"
+                                    : "bg-[#faf8f5] text-[#78716c]"
+                                }`}
+                              >
                                 {count} {count === 1 ? "item" : "items"}
                               </span>
                             </td>
                             <td className="px-4 py-3 text-right">
-                              <div className="flex justify-end gap-2">
-                                <button
-                                  onClick={() => { setEditingCat(cat); setCatModalOpen(true); }}
-                                  className="rounded p-1.5 text-[#78716c] hover:bg-[#fff7ed] hover:text-[#e58b45]"
-                                  title="Edit"
-                                >
-                                  <Edit2 size={15} />
-                                </button>
-                                <button
-                                  onClick={() => handleDeleteCategory(cat.id)}
-                                  className="rounded p-1.5 text-[#78716c] hover:bg-red-50 hover:text-red-600"
-                                  title="Delete"
-                                >
-                                  <Trash2 size={15} />
-                                </button>
-                              </div>
+                              {isDeleting ? (
+                                <div className="inline-flex items-center gap-2 rounded-full border border-red-200/90 bg-white/90 px-3 py-1.5 text-[11px] font-bold text-red-600 shadow-[0_2px_8px_rgba(239,68,68,0.18)] backdrop-blur-sm">
+                                  <span className="relative flex h-2 w-2">
+                                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75"></span>
+                                    <span className="relative inline-flex h-2 w-2 rounded-full bg-red-600"></span>
+                                  </span>
+                                  <Loader2 size={13} className="animate-spin text-red-600" />
+                                  <span className="tracking-wide">Deleting...</span>
+                                </div>
+                              ) : (
+                                <div className="flex justify-end gap-2">
+                                  <button
+                                    onClick={() => { setEditingCat(cat); setCatModalOpen(true); }}
+                                    className="rounded p-1.5 text-[#78716c] hover:bg-[#fff7ed] hover:text-[#e58b45]"
+                                    title="Edit"
+                                  >
+                                    <Edit2 size={15} />
+                                  </button>
+                                  <button
+                                    onClick={() => handleDeleteCategory(cat.id)}
+                                    className="rounded p-1.5 text-[#78716c] hover:bg-red-50 hover:text-red-600"
+                                    title="Delete"
+                                  >
+                                    <Trash2 size={15} />
+                                  </button>
+                                </div>
+                              )}
                             </td>
                           </tr>
                         );
@@ -786,47 +917,95 @@ export default function Dashboard({ role }: DashboardProps) {
                     </thead>
 
                     <tbody className="divide-y divide-[#e5e1dc]">
-                      {managers.map((man) => (
-                        <tr key={man.id} className="transition-colors hover:bg-[#faf8f5]">
-                          <td className="px-4 py-3 font-bold text-[#292524]">
-                            {man.name || "—"}
-                          </td>
+                      {managers.map((man) => {
+                        const isDeleting = deletingManagerId === man.id;
+                        return (
+                          <tr
+                            key={man.id}
+                            className={`transition-all duration-300 ${
+                              isDeleting
+                                ? "animate-delete-row border-l-4 border-l-red-500 shadow-[inset_0_1px_0_rgba(239,68,68,0.2),inset_0_-1px_0_rgba(239,68,68,0.2)] select-none"
+                                : "hover:bg-[#faf8f5] transition-colors"
+                            }`}
+                          >
+                            <td className="px-4 py-3">
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className={`font-bold transition-all ${
+                                    isDeleting
+                                      ? "text-red-700/80 line-through decoration-red-400"
+                                      : "text-[#292524]"
+                                  }`}
+                                >
+                                  {man.name || "—"}
+                                </span>
+                                {isDeleting && (
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700 animate-pulse tracking-wide uppercase">
+                                    Deleting...
+                                  </span>
+                                )}
+                              </div>
+                            </td>
 
-                          <td className="px-4 py-3 text-[#78716c]">
-                            {man.email}
-                          </td>
+                            <td
+                              className={`px-4 py-3 transition-colors ${
+                                isDeleting ? "text-red-400/80 line-through" : "text-[#78716c]"
+                              }`}
+                            >
+                              {man.email}
+                            </td>
 
-                          <td className="px-4 py-3 text-[#78716c]">
-                            {man.phone}
-                          </td>
+                            <td
+                              className={`px-4 py-3 transition-colors ${
+                                isDeleting ? "text-red-400/80 line-through" : "text-[#78716c]"
+                              }`}
+                            >
+                              {man.phone}
+                            </td>
 
-                          <td className="px-4 py-3 font-mono text-[12px] text-[#292524]">
-                            {man.password || "—"}
-                          </td>
+                            <td
+                              className={`px-4 py-3 font-mono text-[12px] transition-colors ${
+                                isDeleting ? "text-red-400/80 line-through" : "text-[#292524]"
+                              }`}
+                            >
+                              {man.password || "—"}
+                            </td>
 
-                          <td className="px-4 py-3 text-right">
-                            <div className="flex justify-end gap-2">
-                              <button
-                                onClick={() => {
-                                  setEditingManager(man);
-                                  setManagerModalOpen(true);
-                                }}
-                                className="rounded p-1.5 text-[#78716c] hover:bg-[#fff7ed] hover:text-[#e58b45]"
-                                title="Edit"
-                              >
-                                <Edit2 size={15} />
-                              </button>
-                              <button
-                                onClick={() => handleDeleteManager(man.id)}
-                                className="rounded p-1.5 text-[#78716c] hover:bg-red-50 hover:text-red-600"
-                                title="Delete"
-                              >
-                                <Trash2 size={15} />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
+                            <td className="px-4 py-3 text-right">
+                              {isDeleting ? (
+                                <div className="inline-flex items-center gap-2 rounded-full border border-red-200/90 bg-white/90 px-3 py-1.5 text-[11px] font-bold text-red-600 shadow-[0_2px_8px_rgba(239,68,68,0.18)] backdrop-blur-sm">
+                                  <span className="relative flex h-2 w-2">
+                                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75"></span>
+                                    <span className="relative inline-flex h-2 w-2 rounded-full bg-red-600"></span>
+                                  </span>
+                                  <Loader2 size={13} className="animate-spin text-red-600" />
+                                  <span className="tracking-wide">Deleting...</span>
+                                </div>
+                              ) : (
+                                <div className="flex justify-end gap-2">
+                                  <button
+                                    onClick={() => {
+                                      setEditingManager(man);
+                                      setManagerModalOpen(true);
+                                    }}
+                                    className="rounded p-1.5 text-[#78716c] hover:bg-[#fff7ed] hover:text-[#e58b45]"
+                                    title="Edit"
+                                  >
+                                    <Edit2 size={15} />
+                                  </button>
+                                  <button
+                                    onClick={() => handleDeleteManager(man.id)}
+                                    className="rounded p-1.5 text-[#78716c] hover:bg-red-50 hover:text-red-600"
+                                    title="Delete"
+                                  >
+                                    <Trash2 size={15} />
+                                  </button>
+                                </div>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
 
                       {managers.length === 0 && (
                         <tr>
