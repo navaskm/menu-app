@@ -246,15 +246,15 @@ export default function Home() {
         )}
 
         {/* Sticky Menu Filters */}
-        <div className="sticky top-0 pt-3 z-40 bg-white">
+        <div className="sticky top-0 z-40 bg-white pt-3 max-[620px]:pt-2">
 
           {/* Search + price filter */}
-          <div className="flex gap-[10px] pb-[18px] max-[620px]:gap-[7px]">
-            <label className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-[#e5e1dc] bg-white px-3 text-[#78716c]">
-              <span aria-hidden="true" className="inline-block shrink-0 rotate-[-20deg] text-[25px] leading-none">⌕</span>
+          <div className="flex gap-[10px] pb-[18px] max-[620px]:gap-2 max-[620px]:pb-3">
+            <label className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-[#e5e1dc] bg-white px-3 text-[#78716c] max-[620px]:gap-1.5 max-[620px]:px-2.5">
+              <span aria-hidden="true" className="inline-block shrink-0 rotate-[-20deg] text-[25px] leading-none max-[620px]:text-[21px]">⌕</span>
 
               <input
-                className="w-full border-0 bg-transparent px-[2px] py-[13px] text-[13px] text-[#292524] outline-none placeholder:text-[#78716c]"
+                className="w-full border-0 bg-transparent px-[2px] py-[13px] text-[13px] text-[#292524] outline-none placeholder:text-[#78716c] max-[620px]:py-[10px] max-[620px]:text-[12px]"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search dishes..."
@@ -273,7 +273,7 @@ export default function Home() {
             </label>
 
             <select
-              className="min-w-[125px] cursor-pointer rounded-lg border border-[#e5e1dc] bg-white px-[10px] py-[12px] text-[12px] text-[#78716c] outline-none max-[620px]:min-w-[95px] max-[620px]:text-[11px]"
+              className="min-w-[125px] cursor-pointer rounded-lg border border-[#e5e1dc] bg-white px-[10px] py-[12px] text-[12px] text-[#78716c] outline-none max-[620px]:min-w-[90px] max-[620px]:px-2 max-[620px]:py-[10px] max-[620px]:text-[11px]"
               value={price}
               onChange={(e) => setPrice(e.target.value)}
               aria-label="Filter by price"
@@ -286,14 +286,14 @@ export default function Home() {
 
           {/* Category pills */}
           <nav
-            className="no-scrollbar flex gap-2 overflow-x-auto pb-[18px] max-[620px]:pb-[14px]"
+            className="no-scrollbar flex gap-2 overflow-x-auto pb-[18px] max-[620px]:gap-1.5 max-[620px]:pb-3"
             aria-label="Menu categories"
           >
             {categoryNames.map((name) => (
               <button
                 key={name}
                 onClick={() => setCategory(name)}
-                className={`shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-[15px] py-[9px] text-[12px] transition-colors ${category === name
+                className={`shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-[15px] py-[9px] text-[12px] transition-colors max-[620px]:px-3 max-[620px]:py-[7px] max-[620px]:text-[11px] ${category === name
                   ? "border-[#292524] bg-[#292524] text-white"
                   : "border-[#e5e1dc] bg-white text-[#78716c] hover:border-[#e58b45] hover:bg-[#fff7ed]"
                   }`}
@@ -315,16 +315,16 @@ export default function Home() {
             {visibleItems.map((item) => (
               <article
                 key={item.id}
-                className="min-w-0 overflow-hidden rounded-[10px] border border-[#e5e1dc] bg-white transition-all duration-200 hover:-translate-y-[3px] hover:shadow-[0_10px_25px_rgba(61,45,28,0.07)]"
+                className="min-w-0 overflow-hidden rounded-[10px] border border-[#e5e1dc] bg-white"
               >
                 {/* Image */}
-                <div className="relative h-[166px] overflow-hidden bg-[#f1e9de] max-[620px]:h-[128px]">
+                <div className="relative h-[166px] overflow-hidden bg-[#f1e9de] max-[620px]:h-[140px]">
                   {item.imageUrl ? (
                     <img
                       src={item.imageUrl}
                       alt={item.name}
                       loading="lazy"
-                      className={`block h-full w-full object-cover ${!item.isAvailable ? "[filter:grayscale(0.75)] opacity-60" : ""}`}
+                      className="block h-full w-full object-cover"
                       onError={(e) => {
                         e.currentTarget.style.display = "none";
                         const fb = e.currentTarget.nextElementSibling as HTMLElement | null;
@@ -332,35 +332,49 @@ export default function Home() {
                       }}
                     />
                   ) : null}
+
                   <span
                     className="absolute inset-0 flex items-center justify-center text-[48px] bg-[#f7f4ef]"
                     style={{ display: item.imageUrl ? "none" : "flex" }}
                   >
                     🍽️
                   </span>
-                  {/* Unavailable badge */}
+
+                  {/* Premium unavailable overlay */}
                   {!item.isAvailable && (
-                    <span className="absolute left-[10px] top-[10px] rounded bg-[rgba(57,51,45,0.79)] px-2 py-[5px] text-[10px] font-bold text-white">
-                      Unavailable
-                    </span>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#292524]/55 backdrop-blur-[2px]">
+                      <span className="mb-2 rounded-full border border-white/40 bg-white/15 px-3 py-1 text-[9px] font-bold uppercase tracking-[2px] text-white">
+                        Currently
+                      </span>
+
+                      <span className="text-[15px] font-bold tracking-wide text-white [font-family:Georgia,serif]">
+                        Sold Out
+                      </span>
+
+                      <span className="mt-1 text-[10px] font-medium tracking-wide text-white/80">
+                        Please check back later
+                      </span>
+                    </div>
                   )}
                 </div>
 
                 {/* Card body */}
-                <div className="p-[13px] pb-[15px] max-[620px]:p-[10px]">
+                <div className="p-[13px] pb-[15px] max-[620px]:p-2 max-[620px]:pb-2">
                   <div className="flex items-start justify-between gap-1">
-                    <h3 className="m-0 text-[16px] font-bold leading-[1.15] [font-family:Georgia,serif] max-[620px]:text-[14px]">
+                    <h3 className="m-0 text-[16px] font-bold leading-[1.15] [font-family:Georgia,serif] max-[620px]:text-[13px]">
                       {item.name}
                     </h3>
-                    <strong className="shrink-0 whitespace-nowrap text-[13px] font-bold text-[#e58b45] max-[620px]:text-[12px]">
+                    <strong className="shrink-0 whitespace-nowrap text-[13px] font-bold text-[#e58b45] max-[620px]:text-[11px]">
                       ₹{item.price}
                     </strong>
                   </div>
-                  <p className="mb-0 mt-[9px] min-h-[42px] text-[11px] leading-[1.45] text-[#78716c] max-[620px]:min-h-[44px] max-[620px]:text-[10px]">
+
+                  <p className="mb-0 mt-[9px] min-h-[42px] text-[11px] leading-[1.45] text-[#78716c] max-[620px]:mt-1.5 max-[620px]:min-h-[36px] max-[620px]:text-[10px]">
                     {item.description}
                   </p>
-                  <div className="mt-2">
-                    <span className="inline-block rounded-full bg-[#f4efe7] px-2 py-[2px] text-[10px] font-semibold uppercase tracking-[0.5px] text-[#78716c]">
+
+                  <div className="mt-2 max-[620px]:mt-1.5">
+                    <span className="inline-block rounded-full bg-[#f4efe7] px-2 py-[2px] text-[10px] font-semibold uppercase tracking-[0.5px] text-[#78716c] max-[620px]:px-1.5 max-[620px]:text-[9px]">
                       {item.category?.name}
                     </span>
                   </div>
@@ -370,12 +384,37 @@ export default function Home() {
           </div>
         ) : (
           /* Empty state */
-          <div className="border border-dashed border-[#e5e1dc] px-[20px] py-[50px] text-center text-[#78716c]">
-            <span className="block text-[34px]">⌕</span>
-            <h3 className="mt-[10px] mb-1 text-[20px] font-bold text-[#292524] [font-family:Georgia,serif]">
-              No dishes found
-            </h3>
-            <p className="m-0 text-[13px]">Try another search or category.</p>
+          <div className="relative overflow-hidden rounded-xl border border-[#e9e2d8] bg-[#faf8f5] px-5 py-14 text-center max-[620px]:py-11">
+
+            {/* Decorative background circles */}
+            <div className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-[#e58b45]/[0.06]" />
+            <div className="pointer-events-none absolute -bottom-16 -left-12 h-40 w-40 rounded-full bg-[#6e8453]/[0.06]" />
+
+            <div className="relative mx-auto flex h-[68px] w-[68px] items-center justify-center rounded-full border border-[#e9dfd2] bg-white shadow-sm">
+              <span className="text-[30px] text-[#a18b72]">⌕</span>
+            </div>
+
+            <div className="relative mt-5">
+              <span className="text-[9px] font-bold uppercase tracking-[3px] text-[#b28a63]">
+                Nothing to serve
+              </span>
+
+              <h3 className="mb-0 mt-2 text-[23px] font-bold leading-tight text-[#292524] [font-family:Georgia,serif] max-[620px]:text-[21px]">
+                No dishes found
+              </h3>
+
+              <p className="mx-auto mb-0 mt-2 max-w-[280px] text-[12px] leading-[1.7] text-[#78716c]">
+                We couldn't find any dishes matching your selection. Try exploring another category or adjusting your search.
+              </p>
+            </div>
+
+            <div className="relative mx-auto mt-6 flex w-fit items-center gap-2">
+              <span className="h-px w-7 bg-[#dfd2c1]" />
+              <span className="text-[9px] font-medium uppercase tracking-[2px] text-[#a18b72]">
+                Fresh flavours await
+              </span>
+              <span className="h-px w-7 bg-[#dfd2c1]" />
+            </div>
           </div>
         )}
       </section>
@@ -383,12 +422,12 @@ export default function Home() {
       {/* ── Login modal ── */}
       {loginOpen && (
         <div
-          className="fixed inset-0 z-50 grid place-items-center p-5 bg-[rgba(32,27,21,0.67)]"
+          className="fixed inset-0 z-50 grid place-items-center overflow-y-auto p-5 bg-[rgba(32,27,21,0.67)] max-[620px]:p-3"
           role="presentation"
           onMouseDown={(e) => { if (e.target === e.currentTarget) setLoginOpen(false); }}
         >
           <div
-            className="relative w-full max-w-[400px] rounded-[14px] bg-white p-8 shadow-[0_25px_80px_rgba(0,0,0,0.2)]"
+            className="relative w-full max-w-[400px] rounded-[14px] bg-white p-8 shadow-[0_25px_80px_rgba(0,0,0,0.2)] max-[620px]:max-w-[420px] max-[620px]:rounded-[12px] max-[620px]:p-5"
             role="dialog"
             aria-modal="true"
             aria-labelledby="login-heading"
@@ -397,7 +436,7 @@ export default function Home() {
             <button
               onClick={() => setLoginOpen(false)}
               aria-label="Close login"
-              className="absolute right-[18px] top-[17px] cursor-pointer border-0 bg-transparent p-0 text-[25px] leading-none text-[#78716c]"
+              className="absolute right-[18px] top-[17px] cursor-pointer border-0 bg-transparent p-0 text-[25px] leading-none text-[#78716c] max-[620px]:right-3 max-[620px]:top-3"
             >
               <X size={20} strokeWidth={2.2} />
             </button>
@@ -409,19 +448,22 @@ export default function Home() {
               </div>
             )}
 
-            <form onSubmit={handleLogin} className="grid gap-[14px]">
+            <form onSubmit={handleLogin} className="grid gap-[14px] max-[620px]:gap-3">
               <label className="text-[11px] font-bold text-[#292524]">
                 Name
                 <input name="name" placeholder="e.g. Demo Owner" className={inputCls} />
               </label>
+
               <label className="text-[11px] font-bold text-[#292524]">
                 Email address
                 <input name="email" type="email" required placeholder="owner@tastycorner.demo" className={inputCls} />
               </label>
+
               <label className="text-[11px] font-bold text-[#292524]">
                 Phone number
                 <input name="phone" required inputMode="numeric" placeholder="9876543210" className={inputCls} />
               </label>
+
               <label className="text-[11px] font-bold text-[#292524]">
                 Password
                 <div className="relative">
@@ -441,6 +483,7 @@ export default function Home() {
                   </button>
                 </div>
               </label>
+
               <button
                 type="submit"
                 disabled={loginLoading}
