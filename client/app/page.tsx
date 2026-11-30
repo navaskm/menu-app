@@ -1,7 +1,7 @@
 "use client";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Eye, EyeOff, X } from "lucide-react";
+import { ArrowUpRight, Eye, EyeOff, LayoutDashboard, LogOut, X, ChevronDown, Check, Search } from "lucide-react";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 type Category = { id: string; name: string };
@@ -53,6 +53,7 @@ export default function Home() {
   const [loginLoading, setLoginLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
+  const [priceOpen, setPriceOpen] = useState(false);
 
   // ── Persistent Auth Check ──────────────────────────────────────────────────
   useEffect(() => {
@@ -207,19 +208,28 @@ export default function Home() {
 
         {/* ── User Auth State in Header ── */}
         {currentUser ? (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <Link
-              href={currentUser.role === "OWNER" ? "/dashboard/owner" : "/dashboard/manager"}
-              className="flex cursor-pointer items-center gap-2 rounded-full border border-[#e58b45] bg-[#fff7ed] px-[14px] py-[10px] text-[12px] font-bold text-[#e58b45] transition-colors hover:bg-[#e58b45] hover:text-white max-[620px]:px-[11px] max-[620px]:py-2"
+              href={
+                currentUser.role === "OWNER"
+                  ? "/dashboard/owner"
+                  : "/dashboard/manager"
+              }
+              className="group flex h-[34px] cursor-pointer items-center gap-1.5 rounded-full bg-[#292524] px-2.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#44403c] sm:h-[38px] sm:gap-2 sm:px-3.5 sm:text-[12px]"
             >
+              <LayoutDashboard size={13} strokeWidth={2} />
               <span>Dashboard</span>
-              <span aria-hidden="true">↗</span>
+              <ArrowUpRight
+                size={12}
+                className="hidden sm:block transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+              />
             </Link>
+
             <button
               onClick={handleLogout}
-              className="cursor-pointer rounded-full border border-[#e5e1dc] bg-transparent px-3 py-[10px] text-[12px] text-[#78716c] hover:border-[#292524] hover:text-[#292524] max-[620px]:px-2 max-[620px]:py-2"
-              title="Logout"
+              className="flex h-[34px] items-center gap-1 rounded-md px-1.5 text-[10px] font-medium text-[#a8a29e] transition-colors hover:bg-red-50 hover:text-red-600 sm:h-[38px] sm:px-2 sm:text-[12px]"
             >
+              <LogOut size={13} />
               Logout
             </button>
           </div>
@@ -248,13 +258,15 @@ export default function Home() {
         {/* Sticky Menu Filters */}
         <div className="sticky top-0 z-40 bg-white pt-3 max-[620px]:pt-2">
 
-          {/* Search + price filter */}
-          <div className="flex gap-[10px] pb-[18px] max-[620px]:gap-2 max-[620px]:pb-3">
-            <label className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-[#e5e1dc] bg-white px-3 text-[#78716c] max-[620px]:gap-1.5 max-[620px]:px-2.5">
-              <span aria-hidden="true" className="inline-block shrink-0 rotate-[-20deg] text-[25px] leading-none max-[620px]:text-[21px]">⌕</span>
+          {/* Search + Price Filter */}
+          <div className="flex items-center gap-2.5 pb-5">
+
+            {/* Search Bar */}
+            <label className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-[#eae7e2] bg-white px-3.5 shadow-[0_2px_8px_rgba(41,37,36,0.03)] transition-all focus-within:border-[#d6b18f]">
+              <Search size={17} className="shrink-0 text-[#a8a29e]" />
 
               <input
-                className="w-full border-0 bg-transparent px-[2px] py-[13px] text-[13px] text-[#292524] outline-none placeholder:text-[#78716c] max-[620px]:py-[10px] max-[620px]:text-[12px]"
+                className="h-[44px] w-full min-w-0 border-0 bg-transparent text-[13px] text-[#292524] outline-none placeholder:text-[#a8a29e]"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search dishes..."
@@ -265,23 +277,79 @@ export default function Home() {
                 <button
                   onClick={() => setQuery("")}
                   aria-label="Clear search"
-                  className="cursor-pointer border-0 bg-transparent p-0 text-[19px] leading-none text-[#78716c]"
+                  className="shrink-0 text-[#a8a29e] hover:text-[#292524]"
                 >
-                  ×
+                  <X size={15} />
                 </button>
               )}
             </label>
 
-            <select
-              className="min-w-[125px] cursor-pointer rounded-lg border border-[#e5e1dc] bg-white px-[10px] py-[12px] text-[12px] text-[#78716c] outline-none max-[620px]:min-w-[90px] max-[620px]:px-2 max-[620px]:py-[10px] max-[620px]:text-[11px]"
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-              aria-label="Filter by price"
-            >
-              {PRICE_RANGES.map((p) => (
-                <option key={p}>{p}</option>
-              ))}
-            </select>
+            {/* Price Filter */}
+            {/* <div className="relative w-[135px] shrink-0">
+              <div className="pointer-events-none absolute inset-y-0 left-3 flex items-center">
+                <IndianRupee size={14} className="text-[#d98743]" />
+              </div>
+
+              <select
+                className="h-[46px] w-full cursor-pointer appearance-none rounded-xl border border-[#eae7e2] bg-white pl-8 pr-7 text-[10px] font-semibold whitespace-nowrap text-[#57534e] shadow-[0_2px_8px_rgba(41,37,36,0.03)] outline-none transition-colors focus:border-[#d6b18f]"
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+                aria-label="Filter by price"
+              >
+                {PRICE_RANGES.map((p) => (
+                  <option key={p} value={p}>{p}</option>
+                ))}
+              </select>
+
+              <ChevronDown
+                size={14}
+                className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[#a8a29e]"
+              />
+            </div> */}
+
+
+
+            {/* Custom Price Filter */}
+            <div className="relative w-[145px] shrink-0">
+              <button
+                type="button"
+                onClick={() => setPriceOpen(!priceOpen)}
+                className="flex h-[46px] w-full items-center justify-between gap-1 rounded-xl border border-[#eae7e2] bg-white px-3 text-[11px] font-medium text-[#57534e] shadow-[0_2px_8px_rgba(41,37,36,0.03)] transition-colors hover:border-[#d6b18f]"
+              >
+                <span className="min-w-0 truncate text-left">
+                  {price}
+                </span>
+                <ChevronDown
+                  size={14}
+                  className={`shrink-0 text-[#a8a29e] transition-transform ${priceOpen ? "rotate-180" : ""
+                    }`}
+                />
+              </button>
+
+              {priceOpen && (
+                <div className="absolute right-0 top-full z-30 mt-2 w-[170px] overflow-hidden rounded-xl border border-[#eae7e2] bg-white p-1.5 shadow-[0_8px_24px_rgba(41,37,36,0.12)]">
+                  {PRICE_RANGES.map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => {
+                        setPrice(p);
+                        setPriceOpen(false);
+                      }}
+                      className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-[12px] transition-colors ${price === p
+                        ? "bg-[#faf3eb] font-semibold text-[#b8753c]"
+                        : "text-[#57534e] hover:bg-[#faf8f5]"
+                        }`}
+                    >
+                      {p}
+                      {price === p && (
+                        <Check size={14} className="shrink-0 text-[#d98743]" />
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Category pills */}

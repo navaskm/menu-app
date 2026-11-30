@@ -1,8 +1,7 @@
 "use client";
 import { useEffect, useState, useRef, FormEvent, ChangeEvent } from "react";
 import Link from "next/link";
-import { Plus, Edit2, Trash2, CheckCircle2, XCircle, ArrowLeft, LogOut, RefreshCw, X, Camera, Upload, Loader2 } from "lucide-react";
-import { Utensils, CheckCircle, Layers, Users } from "lucide-react";
+import { Plus, Edit2, Trash2, CheckCircle2, XCircle, ArrowLeft, LogOut, RefreshCw, X, Camera, Upload, Loader2, Utensils, CheckCircle, Layers, Users } from "lucide-react";
 
 export type Role = "OWNER" | "MANAGER";
 
