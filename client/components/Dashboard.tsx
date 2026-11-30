@@ -146,6 +146,7 @@ export default function Dashboard({ role }: DashboardProps) {
     setUploadedImageKey("");
     setPendingImageFile(null);
     setUploadError(null);
+    setActionError(null);
     setItemModalOpen(true);
   }
 
@@ -155,6 +156,7 @@ export default function Dashboard({ role }: DashboardProps) {
     setUploadedImageKey(item.imageKey ?? "");
     setPendingImageFile(null);
     setUploadError(null);
+    setActionError(null);
     setItemModalOpen(true);
   }
 
@@ -165,6 +167,7 @@ export default function Dashboard({ role }: DashboardProps) {
     setUploadedImageKey("");
     setPendingImageFile(null);
     setUploadError(null);
+    setActionError(null);
   }
 
   async function handleImageFileChange(e: ChangeEvent<HTMLInputElement>) {
@@ -640,6 +643,7 @@ export default function Dashboard({ role }: DashboardProps) {
             {activeTab === "categories" && (
               <button
                 onClick={() => {
+                  setActionError(null);
                   setEditingCat(null);
                   setCatModalOpen(true);
                 }}
@@ -652,6 +656,7 @@ export default function Dashboard({ role }: DashboardProps) {
             {isOwner && activeTab === "managers" && (
               <button
                 onClick={() => {
+                  setActionError(null);
                   setEditingManager(null);
                   setManagerModalOpen(true);
                 }}
@@ -666,7 +671,7 @@ export default function Dashboard({ role }: DashboardProps) {
       </div>
 
       {/* Error alert */}
-      {actionError && (
+      {actionError && !itemModalOpen && !catModalOpen && !managerModalOpen && (
         <div className="mx-auto mb-6 rounded-lg border border-red-200 bg-red-50 p-3 text-[13px] text-red-700 flex justify-between items-center">
           <span>⚠️ {actionError}</span>
           <button onClick={() => setActionError(null)} className="font-bold text-red-800">×</button>
@@ -893,7 +898,11 @@ export default function Dashboard({ role }: DashboardProps) {
                               ) : (
                                 <div className="flex justify-end gap-2">
                                   <button
-                                    onClick={() => { setEditingCat(cat); setCatModalOpen(true); }}
+                                    onClick={() => {
+                                      setActionError(null);
+                                      setEditingCat(cat);
+                                      setCatModalOpen(true);
+                                    }}
                                     className="rounded p-1.5 text-[#78716c] hover:bg-[#fff7ed] hover:text-[#e58b45]"
                                     title="Edit"
                                   >
@@ -1004,6 +1013,7 @@ export default function Dashboard({ role }: DashboardProps) {
                                 <div className="flex justify-end gap-2">
                                   <button
                                     onClick={() => {
+                                      setActionError(null);
                                       setEditingManager(man);
                                       setManagerModalOpen(true);
                                     }}
@@ -1058,6 +1068,19 @@ export default function Dashboard({ role }: DashboardProps) {
             <h2 className="mb-4 text-xl font-bold [font-family:Georgia,serif]">
               {editingItem ? "Edit Menu Item" : "Add Menu Item"}
             </h2>
+
+            {actionError && (
+              <div className="mb-4 flex items-center justify-between rounded-lg border border-red-200 bg-red-50 p-3 text-[13px] text-red-700">
+                <span>⚠️ {actionError}</span>
+                <button
+                  type="button"
+                  onClick={() => setActionError(null)}
+                  className="font-bold text-red-800 hover:text-red-950 px-1"
+                >
+                  ×
+                </button>
+              </div>
+            )}
             <form onSubmit={handleSaveItem} className="space-y-3">
               <div>
                 <label className="text-[11px] font-bold text-[#292524]">Item Name</label>
@@ -1224,6 +1247,7 @@ export default function Dashboard({ role }: DashboardProps) {
             <button
               type="button"
               onClick={() => {
+                setActionError(null);
                 setCatModalOpen(false);
                 setEditingCat(null);
               }}
@@ -1235,6 +1259,19 @@ export default function Dashboard({ role }: DashboardProps) {
             <h2 className="mb-4 text-xl font-bold [font-family:Georgia,serif]">
               {editingCat ? "Edit Category" : "Add Category"}
             </h2>
+
+            {actionError && (
+              <div className="mb-4 flex items-center justify-between rounded-lg border border-red-200 bg-red-50 p-3 text-[13px] text-red-700">
+                <span>⚠️ {actionError}</span>
+                <button
+                  type="button"
+                  onClick={() => setActionError(null)}
+                  className="font-bold text-red-800 hover:text-red-950 px-1"
+                >
+                  ×
+                </button>
+              </div>
+            )}
             <form onSubmit={handleSaveCategory} className="space-y-3">
               <div>
                 <label className="text-[11px] font-bold text-[#292524]">Category Name</label>
@@ -1250,7 +1287,11 @@ export default function Dashboard({ role }: DashboardProps) {
                 <button
                   type="button"
                   disabled={savingCategory}
-                  onClick={() => { setCatModalOpen(false); setEditingCat(null); }}
+                  onClick={() => {
+                    setActionError(null);
+                    setCatModalOpen(false);
+                    setEditingCat(null);
+                  }}
                   className="rounded-lg border border-[#e5e1dc] px-4 py-2 text-[12px] font-semibold text-[#78716c] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Cancel
@@ -1276,6 +1317,7 @@ export default function Dashboard({ role }: DashboardProps) {
             <button
               type="button"
               onClick={() => {
+                setActionError(null);
                 setManagerModalOpen(false);
                 setEditingManager(null);
               }}
@@ -1287,6 +1329,19 @@ export default function Dashboard({ role }: DashboardProps) {
             <h2 className="mb-4 text-xl font-bold [font-family:Georgia,serif]">
               {editingManager ? "Edit Manager" : "Add New Manager"}
             </h2>
+
+            {actionError && (
+              <div className="mb-4 flex items-center justify-between rounded-lg border border-red-200 bg-red-50 p-3 text-[13px] text-red-700">
+                <span>⚠️ {actionError}</span>
+                <button
+                  type="button"
+                  onClick={() => setActionError(null)}
+                  className="font-bold text-red-800 hover:text-red-950 px-1"
+                >
+                  ×
+                </button>
+              </div>
+            )}
             <form onSubmit={handleSaveManager} className="space-y-3">
               {editingManager && (
                 <div>
@@ -1336,6 +1391,7 @@ export default function Dashboard({ role }: DashboardProps) {
                   type="button"
                   disabled={savingManager}
                   onClick={() => {
+                    setActionError(null);
                     setManagerModalOpen(false);
                     setEditingManager(null);
                   }}
