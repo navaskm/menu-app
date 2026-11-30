@@ -2,6 +2,7 @@
 import { useEffect, useState, useRef, FormEvent, ChangeEvent } from "react";
 import Link from "next/link";
 import { Plus, Edit2, Trash2, CheckCircle2, XCircle, ArrowLeft, LogOut, RefreshCw, X, Camera, Upload, Loader2 } from "lucide-react";
+import { Utensils, CheckCircle, Layers, Users } from "lucide-react";
 
 export type Role = "OWNER" | "MANAGER";
 
@@ -465,7 +466,7 @@ export default function Dashboard({ role }: DashboardProps) {
   return (
     <main className="min-h-screen bg-[#faf8f5] px-[clamp(20px,5vw,60px)] max-w-[2000px] py-3">
       {/* Header */}
-      <header className="relative mb-8 border-b border-[#e5e1dc] pb-6">
+      <header className="relative mb-8 border-b border-[#e5e1dc] pb-3">
 
         {/* Top row: Role + Actions */}
         <div className="mb-4 flex items-center justify-between gap-2 md:mb-2">
@@ -501,7 +502,7 @@ export default function Dashboard({ role }: DashboardProps) {
 
         {/* Greeting */}
         <div>
-          <p className="mb-1 text-[11px] font-medium text-[#a8a29e]">
+          <p className="text-[11px] font-medium text-[#a8a29e]">
             Restaurant Dashboard
           </p>
 
@@ -509,7 +510,7 @@ export default function Dashboard({ role }: DashboardProps) {
             Hi, {user?.name ?? "Manager"}
           </h1>
 
-          <p className="mt-1 text-[13px] leading-relaxed text-[#78716c]">
+          <p className="text-[13px] leading-relaxed text-[#78716c]">
             {isOwner
               ? "Manage dishes, categories, and managers for your restaurant."
               : "Update dishes, categories, and availability for today's service."}
@@ -518,48 +519,74 @@ export default function Dashboard({ role }: DashboardProps) {
 
       </header>
 
-      {/* Error alert */}
-      {actionError && (
-        <div className="mx-auto mb-6 rounded-lg border border-red-200 bg-red-50 p-3 text-[13px] text-red-700 flex justify-between items-center">
-          <span>⚠️ {actionError}</span>
-          <button onClick={() => setActionError(null)} className="font-bold text-red-800">×</button>
-        </div>
-      )}
-
       {/* Stat Cards */}
-      <section
-        className="mx-auto mb-8 grid gap-4 grid-cols-2 sm:grid-cols-4"
-      >
-        <div className="rounded-[12px] border border-[#e5e1dc] bg-white p-5">
-          <span className="text-[12px] text-[#78716c]">Total Menu Items</span>
-          <strong className="my-1 block text-[32px] font-bold text-[#292524] [font-family:Georgia,serif]">{menuItems.length}</strong>
-          <small className="text-[11px] text-[#78716c]">
-            {isOwner ? "Dishes across all categories" : "Dishes in database"}
-          </small>
+      <section className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+
+        <div className="rounded-xl border border-[#eae7e2] bg-white p-3.5 shadow-[0_2px_8px_rgba(41,37,36,0.03)] sm:p-5">
+          <div className="mb-3 flex items-center justify-between">
+            <span className="text-[11px] font-medium text-[#78716c] sm:text-xs">Total Items</span>
+            <div className="grid size-8 place-items-center rounded-lg bg-[#fff3e8]">
+              <Utensils size={15} className="text-[#d98743]" />
+            </div>
+          </div>
+          <strong className="block text-[27px] font-bold leading-none text-[#292524] [font-family:Georgia,serif] sm:text-[32px]">
+            {menuItems.length}
+          </strong>
+          <p className="mt-2 text-[10px] text-[#a8a29e] sm:text-[11px]">
+            Across all categories
+          </p>
         </div>
-        <div className="rounded-[12px] border border-[#e5e1dc] bg-white p-5">
-          <span className="text-[12px] text-[#78716c]">Available Today</span>
-          <strong className="my-1 block text-[32px] font-bold text-[#6e8453] [font-family:Georgia,serif]">{availableCount}</strong>
-          <small className="text-[11px] text-[#78716c]">{menuItems.length - availableCount} unavailable</small>
+
+        <div className="rounded-xl border border-[#eae7e2] bg-white p-3.5 shadow-[0_2px_8px_rgba(41,37,36,0.03)] sm:p-5">
+          <div className="mb-3 flex items-center justify-between">
+            <span className="text-[11px] font-medium text-[#78716c] sm:text-xs">Available Today</span>
+            <div className="grid size-8 place-items-center rounded-lg bg-[#edf4e8]">
+              <CheckCircle size={15} className="text-[#6e8453]" />
+            </div>
+          </div>
+          <strong className="block text-[27px] font-bold leading-none text-[#292524] [font-family:Georgia,serif] sm:text-[32px]">
+            {availableCount}
+          </strong>
+          <p className="mt-2 text-[10px] text-[#a8a29e] sm:text-[11px]">
+            {menuItems.length - availableCount} unavailable
+          </p>
         </div>
-        <div className="rounded-[12px] border border-[#e5e1dc] bg-white p-5">
-          <span className="text-[12px] text-[#78716c]">Categories</span>
-          <strong className="my-1 block text-[32px] font-bold text-[#e58b45] [font-family:Georgia,serif]">{categories.length}</strong>
-          <small className="text-[11px] text-[#78716c]">
-            {isOwner ? "Active food sections" : "Active sections"}
-          </small>
+
+        <div className="rounded-xl border border-[#eae7e2] bg-white p-3.5 shadow-[0_2px_8px_rgba(41,37,36,0.03)] sm:p-5">
+          <div className="mb-3 flex items-center justify-between">
+            <span className="text-[11px] font-medium text-[#78716c] sm:text-xs">Categories</span>
+            <div className="grid size-8 place-items-center rounded-lg bg-[#f1effb]">
+              <Layers size={15} className="text-[#8272b5]" />
+            </div>
+          </div>
+          <strong className="block text-[27px] font-bold leading-none text-[#292524] [font-family:Georgia,serif] sm:text-[32px]">
+            {categories.length}
+          </strong>
+          <p className="mt-2 text-[10px] text-[#a8a29e] sm:text-[11px]">
+            Active sections
+          </p>
         </div>
+
         {isOwner && (
-          <div className="rounded-[12px] border border-[#e5e1dc] bg-white p-5">
-            <span className="text-[12px] text-[#78716c]">Managers</span>
-            <strong className="my-1 block text-[32px] font-bold text-[#292524] [font-family:Georgia,serif]">{managers.length}</strong>
-            <small className="text-[11px] text-[#78716c]">Authorized staff accounts</small>
+          <div className="rounded-xl border border-[#eae7e2] bg-white p-3.5 shadow-[0_2px_8px_rgba(41,37,36,0.03)] sm:p-5">
+            <div className="mb-3 flex items-center justify-between">
+              <span className="text-[11px] font-medium text-[#78716c] sm:text-xs">Managers</span>
+              <div className="grid size-8 place-items-center rounded-lg bg-[#eaf1f5]">
+                <Users size={15} className="text-[#66869a]" />
+              </div>
+            </div>
+            <strong className="block text-[27px] font-bold leading-none text-[#292524] [font-family:Georgia,serif] sm:text-[32px]">
+              {managers.length}
+            </strong>
+            <p className="mt-2 text-[10px] text-[#a8a29e] sm:text-[11px]">
+              Staff accounts
+            </p>
           </div>
         )}
       </section>
 
       {/* Tab Navigation */}
-      <div className="mx-auto mb-6 border-b border-[#e5e1dc] pb-3">
+      <div className="mx-auto mb-6 pb-3">
 
         {/* Tabs */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -638,6 +665,14 @@ export default function Dashboard({ role }: DashboardProps) {
         </div>
       </div>
 
+      {/* Error alert */}
+      {actionError && (
+        <div className="mx-auto mb-6 rounded-lg border border-red-200 bg-red-50 p-3 text-[13px] text-red-700 flex justify-between items-center">
+          <span>⚠️ {actionError}</span>
+          <button onClick={() => setActionError(null)} className="font-bold text-red-800">×</button>
+        </div>
+      )}
+
       {/* Main Content Area */}
       <div className="mx-auto">
         {loading ? (
@@ -666,11 +701,10 @@ export default function Dashboard({ role }: DashboardProps) {
                         return (
                           <tr
                             key={item.id}
-                            className={`transition-all duration-300 ${
-                              isDeleting
-                                ? "animate-delete-row border-l-4 border-l-red-500 shadow-[inset_0_1px_0_rgba(239,68,68,0.2),inset_0_-1px_0_rgba(239,68,68,0.2)] select-none"
-                                : "hover:bg-[#faf8f5] transition-colors"
-                            }`}
+                            className={`transition-all duration-300 ${isDeleting
+                              ? "animate-delete-row border-l-4 border-l-red-500 shadow-[inset_0_1px_0_rgba(239,68,68,0.2),inset_0_-1px_0_rgba(239,68,68,0.2)] select-none"
+                              : "hover:bg-[#faf8f5] transition-colors"
+                              }`}
                           >
                             <td className="px-4 py-3">
                               <div className="flex items-center gap-3">
@@ -679,15 +713,13 @@ export default function Dashboard({ role }: DashboardProps) {
                                     <img
                                       src={item.imageUrl}
                                       alt=""
-                                      className={`h-10 w-10 rounded-md object-cover transition-opacity ${
-                                        isDeleting ? "opacity-40 grayscale" : ""
-                                      }`}
+                                      className={`h-10 w-10 rounded-md object-cover transition-opacity ${isDeleting ? "opacity-40 grayscale" : ""
+                                        }`}
                                     />
                                   ) : (
                                     <div
-                                      className={`grid h-10 w-10 place-items-center rounded-md bg-[#faf8f5] text-lg transition-opacity ${
-                                        isDeleting ? "opacity-40" : ""
-                                      }`}
+                                      className={`grid h-10 w-10 place-items-center rounded-md bg-[#faf8f5] text-lg transition-opacity ${isDeleting ? "opacity-40" : ""
+                                        }`}
                                     >
                                       🍔
                                     </div>
@@ -701,11 +733,10 @@ export default function Dashboard({ role }: DashboardProps) {
                                 <div>
                                   <div className="flex items-center gap-2">
                                     <span
-                                      className={`font-bold transition-all ${
-                                        isDeleting
-                                          ? "text-red-700/80 line-through decoration-red-400"
-                                          : "text-[#292524]"
-                                      }`}
+                                      className={`font-bold transition-all ${isDeleting
+                                        ? "text-red-700/80 line-through decoration-red-400"
+                                        : "text-[#292524]"
+                                        }`}
                                     >
                                       {item.name}
                                     </span>
@@ -716,9 +747,8 @@ export default function Dashboard({ role }: DashboardProps) {
                                     )}
                                   </div>
                                   <p
-                                    className={`line-clamp-1 text-[11px] max-w-[320px] transition-colors ${
-                                      isDeleting ? "text-red-400 line-through" : "text-[#78716c]"
-                                    }`}
+                                    className={`line-clamp-1 text-[11px] max-w-[320px] transition-colors ${isDeleting ? "text-red-400 line-through" : "text-[#78716c]"
+                                      }`}
                                   >
                                     {item.description}
                                   </p>
@@ -727,19 +757,17 @@ export default function Dashboard({ role }: DashboardProps) {
                             </td>
                             <td className="px-4 py-3">
                               <span
-                                className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                                  isDeleting
-                                    ? "bg-red-100/60 text-red-600 line-through"
-                                    : "bg-[#faf8f5] text-[#78716c]"
-                                }`}
+                                className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${isDeleting
+                                  ? "bg-red-100/60 text-red-600 line-through"
+                                  : "bg-[#faf8f5] text-[#78716c]"
+                                  }`}
                               >
                                 {item.category?.name}
                               </span>
                             </td>
                             <td
-                              className={`px-4 py-3 font-bold transition-colors ${
-                                isDeleting ? "text-red-400 line-through" : "text-[#e58b45]"
-                              }`}
+                              className={`px-4 py-3 font-bold transition-colors ${isDeleting ? "text-red-400 line-through" : "text-[#e58b45]"
+                                }`}
                             >
                               ₹{item.price}
                             </td>
@@ -747,11 +775,10 @@ export default function Dashboard({ role }: DashboardProps) {
                               <button
                                 disabled={isDeleting}
                                 onClick={() => handleToggleAvailability(item)}
-                                className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                                  item.isAvailable
-                                    ? "bg-green-50 text-green-700 hover:bg-green-100"
-                                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                                } ${isDeleting ? "opacity-40 cursor-not-allowed pointer-events-none" : ""}`}
+                                className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${item.isAvailable
+                                  ? "bg-green-50 text-green-700 hover:bg-green-100"
+                                  : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                                  } ${isDeleting ? "opacity-40 cursor-not-allowed pointer-events-none" : ""}`}
                               >
                                 {item.isAvailable ? <CheckCircle2 size={13} /> : <XCircle size={13} />}
                                 {item.isAvailable ? "Available" : "Unavailable"}
@@ -821,20 +848,18 @@ export default function Dashboard({ role }: DashboardProps) {
                         return (
                           <tr
                             key={cat.id}
-                            className={`transition-all duration-300 ${
-                              isDeleting
-                                ? "animate-delete-row border-l-4 border-l-red-500 shadow-[inset_0_1px_0_rgba(239,68,68,0.2),inset_0_-1px_0_rgba(239,68,68,0.2)] select-none"
-                                : "hover:bg-[#faf8f5] transition-colors"
-                            }`}
+                            className={`transition-all duration-300 ${isDeleting
+                              ? "animate-delete-row border-l-4 border-l-red-500 shadow-[inset_0_1px_0_rgba(239,68,68,0.2),inset_0_-1px_0_rgba(239,68,68,0.2)] select-none"
+                              : "hover:bg-[#faf8f5] transition-colors"
+                              }`}
                           >
                             <td className="px-4 py-3">
                               <div className="flex items-center gap-2">
                                 <span
-                                  className={`font-bold transition-all ${
-                                    isDeleting
-                                      ? "text-red-700/80 line-through decoration-red-400"
-                                      : "text-[#292524]"
-                                  }`}
+                                  className={`font-bold transition-all ${isDeleting
+                                    ? "text-red-700/80 line-through decoration-red-400"
+                                    : "text-[#292524]"
+                                    }`}
                                 >
                                   {cat.name}
                                 </span>
@@ -847,11 +872,10 @@ export default function Dashboard({ role }: DashboardProps) {
                             </td>
                             <td className="px-4 py-3">
                               <span
-                                className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                                  isDeleting
-                                    ? "bg-red-100/60 text-red-600 line-through"
-                                    : "bg-[#faf8f5] text-[#78716c]"
-                                }`}
+                                className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${isDeleting
+                                  ? "bg-red-100/60 text-red-600 line-through"
+                                  : "bg-[#faf8f5] text-[#78716c]"
+                                  }`}
                               >
                                 {count} {count === 1 ? "item" : "items"}
                               </span>
@@ -922,20 +946,18 @@ export default function Dashboard({ role }: DashboardProps) {
                         return (
                           <tr
                             key={man.id}
-                            className={`transition-all duration-300 ${
-                              isDeleting
-                                ? "animate-delete-row border-l-4 border-l-red-500 shadow-[inset_0_1px_0_rgba(239,68,68,0.2),inset_0_-1px_0_rgba(239,68,68,0.2)] select-none"
-                                : "hover:bg-[#faf8f5] transition-colors"
-                            }`}
+                            className={`transition-all duration-300 ${isDeleting
+                              ? "animate-delete-row border-l-4 border-l-red-500 shadow-[inset_0_1px_0_rgba(239,68,68,0.2),inset_0_-1px_0_rgba(239,68,68,0.2)] select-none"
+                              : "hover:bg-[#faf8f5] transition-colors"
+                              }`}
                           >
                             <td className="px-4 py-3">
                               <div className="flex items-center gap-2">
                                 <span
-                                  className={`font-bold transition-all ${
-                                    isDeleting
-                                      ? "text-red-700/80 line-through decoration-red-400"
-                                      : "text-[#292524]"
-                                  }`}
+                                  className={`font-bold transition-all ${isDeleting
+                                    ? "text-red-700/80 line-through decoration-red-400"
+                                    : "text-[#292524]"
+                                    }`}
                                 >
                                   {man.name || "—"}
                                 </span>
@@ -948,25 +970,22 @@ export default function Dashboard({ role }: DashboardProps) {
                             </td>
 
                             <td
-                              className={`px-4 py-3 transition-colors ${
-                                isDeleting ? "text-red-400/80 line-through" : "text-[#78716c]"
-                              }`}
+                              className={`px-4 py-3 transition-colors ${isDeleting ? "text-red-400/80 line-through" : "text-[#78716c]"
+                                }`}
                             >
                               {man.email}
                             </td>
 
                             <td
-                              className={`px-4 py-3 transition-colors ${
-                                isDeleting ? "text-red-400/80 line-through" : "text-[#78716c]"
-                              }`}
+                              className={`px-4 py-3 transition-colors ${isDeleting ? "text-red-400/80 line-through" : "text-[#78716c]"
+                                }`}
                             >
                               {man.phone}
                             </td>
 
                             <td
-                              className={`px-4 py-3 font-mono text-[12px] transition-colors ${
-                                isDeleting ? "text-red-400/80 line-through" : "text-[#292524]"
-                              }`}
+                              className={`px-4 py-3 font-mono text-[12px] transition-colors ${isDeleting ? "text-red-400/80 line-through" : "text-[#292524]"
+                                }`}
                             >
                               {man.password || "—"}
                             </td>
