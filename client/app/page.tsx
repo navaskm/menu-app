@@ -1,7 +1,7 @@
 "use client";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Eye, EyeOff, LayoutDashboard, LogOut, X, ChevronDown, Check, Search } from "lucide-react";
+import { ArrowUpRight, Eye, EyeOff, LayoutDashboard, LogOut, RefreshCw, X, ChevronDown, Check, Search } from "lucide-react";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 type Category = { id: string; name: string };
@@ -54,6 +54,8 @@ export default function Home() {
   const [showPassword, setShowPassword] = useState(false);
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
   const [priceOpen, setPriceOpen] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   // ── Persistent Auth Check ──────────────────────────────────────────────────
   useEffect(() => {
@@ -172,7 +174,8 @@ export default function Home() {
   }
 
   // ── Logout ─────────────────────────────────────────────────────────────────
-  async function handleLogout() {
+  async function confirmLogout() {
+    setLoggingOut(true);
     const token = typeof window !== "undefined" ? localStorage.getItem("tasty_token") : null;
     const headers: HeadersInit = {};
     if (token) headers["Authorization"] = `Bearer ${token}`;
@@ -182,13 +185,22 @@ export default function Home() {
     } catch { }
     localStorage.removeItem("tasty_token");
     setCurrentUser(null);
+    setLoggingOut(false);
+    setLogoutConfirmOpen(false);
   }
 
   const restaurantName = restaurant?.name ?? "Tasty Corner";
   const initials = restaurantName.slice(0, 2).toUpperCase();
 
+  //const inputCls =
+  "mt-[6px] block w-full rounded-[7px] border border-[#e5e1dc] p-3 text-[13px] text-[#292524] outline-none transition-colors focus:border-[#e58b45]";
+
+
+
+
   const inputCls =
-    "mt-[6px] block w-full rounded-[7px] border border-[#e5e1dc] p-3 text-[13px] text-[#292524] outline-none transition-colors focus:border-[#e58b45]";
+    "mt-1.5 block h-[44px] w-full rounded-lg border border-[#e5e1dc] bg-white px-3.5 py-2 text-[13px] font-normal text-[#292524] outline-none transition-all placeholder:text-[12px] placeholder:text-[#a8a29e] focus:border-[#e58b45] focus:ring-2 focus:ring-[#e58b45]/10";
+
 
   return (
     <main className="mx-auto min-h-screen w-full max-w-[2000px] overflow-x-clip bg-white">
@@ -226,7 +238,7 @@ export default function Home() {
             </Link>
 
             <button
-              onClick={handleLogout}
+              onClick={() => setLogoutConfirmOpen(true)}
               className="flex h-[34px] items-center gap-1 rounded-md px-1.5 text-[10px] font-medium text-[#a8a29e] transition-colors hover:bg-red-50 hover:text-red-600 sm:h-[38px] sm:px-2 sm:text-[12px]"
             >
               <LogOut size={13} />
@@ -283,31 +295,6 @@ export default function Home() {
                 </button>
               )}
             </label>
-
-            {/* Price Filter */}
-            {/* <div className="relative w-[135px] shrink-0">
-              <div className="pointer-events-none absolute inset-y-0 left-3 flex items-center">
-                <IndianRupee size={14} className="text-[#d98743]" />
-              </div>
-
-              <select
-                className="h-[46px] w-full cursor-pointer appearance-none rounded-xl border border-[#eae7e2] bg-white pl-8 pr-7 text-[10px] font-semibold whitespace-nowrap text-[#57534e] shadow-[0_2px_8px_rgba(41,37,36,0.03)] outline-none transition-colors focus:border-[#d6b18f]"
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
-                aria-label="Filter by price"
-              >
-                {PRICE_RANGES.map((p) => (
-                  <option key={p} value={p}>{p}</option>
-                ))}
-              </select>
-
-              <ChevronDown
-                size={14}
-                className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[#a8a29e]"
-              />
-            </div> */}
-
-
 
             {/* Custom Price Filter */}
             <div className="relative w-[145px] shrink-0">
@@ -516,23 +503,23 @@ export default function Home() {
               </div>
             )}
 
-            <form onSubmit={handleLogin} className="grid gap-[14px] max-[620px]:gap-3">
-              <label className="text-[11px] font-bold text-[#292524]">
+            <form onSubmit={handleLogin} className="grid gap-3.5">
+              <label className="text-[12px] font-semibold text-[#292524]">
                 Name
                 <input name="name" placeholder="e.g. Demo Owner" className={inputCls} />
               </label>
 
-              <label className="text-[11px] font-bold text-[#292524]">
+              <label className="text-[12px] font-semibold text-[#292524]">
                 Email address
                 <input name="email" type="email" required placeholder="owner@tastycorner.demo" className={inputCls} />
               </label>
 
-              <label className="text-[11px] font-bold text-[#292524]">
+              <label className="text-[12px] font-semibold text-[#292524]">
                 Phone number
                 <input name="phone" required inputMode="numeric" placeholder="9876543210" className={inputCls} />
               </label>
 
-              <label className="text-[11px] font-bold text-[#292524]">
+              <label className="text-[12px] font-semibold text-[#292524]">
                 Password
                 <div className="relative">
                   <input
@@ -555,11 +542,78 @@ export default function Home() {
               <button
                 type="submit"
                 disabled={loginLoading}
-                className="mt-[5px] flex cursor-pointer items-center justify-between rounded-[7px] border-0 bg-[#e58b45] px-[15px] py-[13px] text-[12px] font-bold text-white transition-colors hover:bg-[#d4793a] disabled:cursor-not-allowed disabled:opacity-60"
+                className="mt-1 flex h-[44px] cursor-pointer items-center justify-between rounded-lg border-0 bg-[#e58b45] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#d4793a] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loginLoading ? "Signing in…" : "Sign in"} <span>→</span>
               </button>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* ── Logout confirmation modal ── */}
+      {logoutConfirmOpen && (
+        <div
+          className="fixed inset-0 z-50 grid place-items-center overflow-y-auto p-4 bg-[rgba(32,27,21,0.67)]"
+          role="presentation"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && !loggingOut) setLogoutConfirmOpen(false);
+          }}
+        >
+          <div
+            className="relative w-full max-w-[380px] rounded-[14px] bg-white p-6 shadow-[0_25px_80px_rgba(0,0,0,0.2)] max-[620px]:p-5"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="home-logout-confirm-title"
+          >
+            {/* Close */}
+            <button
+              onClick={() => {
+                if (!loggingOut) setLogoutConfirmOpen(false);
+              }}
+              disabled={loggingOut}
+              aria-label="Close modal"
+              className="absolute right-3.5 top-3.5 flex h-8 w-8 items-center justify-center rounded-full text-[#78716c] transition-colors hover:bg-[#faf8f5] hover:text-[#292524] disabled:opacity-50"
+            >
+              <X size={18} strokeWidth={2.2} />
+            </button>
+
+            <div className="flex flex-col items-center text-center">
+              <div className="mb-3.5 flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600 border border-red-100">
+                <LogOut size={22} strokeWidth={2} />
+              </div>
+
+              <h3
+                id="home-logout-confirm-title"
+                className="text-[19px] font-bold text-[#292524] [font-family:Georgia,serif]"
+              >
+                Confirm Logout
+              </h3>
+
+              <p className="mt-2 text-[13px] leading-relaxed text-[#78716c]">
+                Are you sure you want to log out? You will need to sign in again to access the dashboard.
+              </p>
+
+              <div className="mt-6 flex w-full items-center gap-2.5">
+                <button
+                  type="button"
+                  disabled={loggingOut}
+                  onClick={() => setLogoutConfirmOpen(false)}
+                  className="flex-1 rounded-[8px] border border-[#e5e1dc] bg-white py-2.5 text-[12px] font-semibold text-[#57534e] transition-colors hover:bg-[#faf8f5] hover:text-[#292524] disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={loggingOut}
+                  onClick={confirmLogout}
+                  className="flex-1 flex items-center justify-center gap-1.5 rounded-[8px] bg-red-600 py-2.5 text-[12px] font-bold text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {loggingOut ? <RefreshCw className="animate-spin" size={13} /> : <LogOut size={13} />}
+                  <span>{loggingOut ? "Logging out…" : "Log out"}</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

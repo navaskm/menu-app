@@ -64,6 +64,9 @@ export default function Dashboard({ role }: DashboardProps) {
   const [managerModalOpen, setManagerModalOpen] = useState(false);
   const [editingManager, setEditingManager] = useState<Manager | null>(null);
 
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+
   // Helper for auth headers
   const getHeaders = (hasBody = false): HeadersInit => {
     const token = typeof window !== "undefined" ? localStorage.getItem("tasty_token") : null;
@@ -131,7 +134,8 @@ export default function Dashboard({ role }: DashboardProps) {
   }
 
   // ── Logout ──────────────────────────────────────────────────────────────────
-  async function handleLogout() {
+  async function confirmLogout() {
+    setLoggingOut(true);
     try {
       await fetch(`${API}/api/auth/logout`, { method: "POST", credentials: "include", headers: getHeaders() });
     } catch { }
@@ -493,7 +497,7 @@ export default function Dashboard({ role }: DashboardProps) {
             </Link>
 
             <button
-              onClick={handleLogout}
+              onClick={() => setLogoutConfirmOpen(true)}
               className="flex items-center gap-1 rounded-md px-2 py-1.5 text-[11px] font-medium text-[#a8a29e] transition-colors hover:bg-red-50 hover:text-red-600 md:text-[12px]"
             >
               <LogOut size={13} />
@@ -1408,6 +1412,70 @@ export default function Dashboard({ role }: DashboardProps) {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+      {/* ── MODAL: CONFIRM LOGOUT ────────────────────────────────────────────── */}
+      {logoutConfirmOpen && (
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-[rgba(32,27,21,0.67)] p-4"
+          role="presentation"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && !loggingOut) setLogoutConfirmOpen(false);
+          }}
+        >
+          <div
+            className="relative w-full max-w-[380px] rounded-[14px] bg-white p-6 shadow-xl max-[620px]:p-5"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="dashboard-logout-title"
+          >
+            <button
+              type="button"
+              disabled={loggingOut}
+              onClick={() => setLogoutConfirmOpen(false)}
+              className="absolute right-3.5 top-3.5 flex h-8 w-8 items-center justify-center rounded-full text-[#78716c] transition-colors hover:bg-[#faf8f5] hover:text-[#292524] disabled:opacity-50"
+              aria-label="Close modal"
+            >
+              <X size={18} strokeWidth={2.2} />
+            </button>
+
+            <div className="flex flex-col items-center text-center">
+              <div className="mb-3.5 flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600 border border-red-100">
+                <LogOut size={22} strokeWidth={2} />
+              </div>
+
+              <h3
+                id="dashboard-logout-title"
+                className="text-[19px] font-bold text-[#292524] [font-family:Georgia,serif]"
+              >
+                Confirm Logout
+              </h3>
+
+              <p className="mt-2 text-[13px] leading-relaxed text-[#78716c]">
+                Are you sure you want to log out from the dashboard? You will need to sign in again to access admin features.
+              </p>
+
+              <div className="mt-6 flex w-full items-center gap-2.5">
+                <button
+                  type="button"
+                  disabled={loggingOut}
+                  onClick={() => setLogoutConfirmOpen(false)}
+                  className="flex-1 rounded-[8px] border border-[#e5e1dc] bg-white py-2.5 text-[12px] font-semibold text-[#57534e] transition-colors hover:bg-[#faf8f5] hover:text-[#292524] disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={loggingOut}
+                  onClick={confirmLogout}
+                  className="flex-1 flex items-center justify-center gap-1.5 rounded-[8px] bg-red-600 py-2.5 text-[12px] font-bold text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {loggingOut ? <RefreshCw className="animate-spin" size={13} /> : <LogOut size={13} />}
+                  <span>{loggingOut ? "Logging out…" : "Log out"}</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
