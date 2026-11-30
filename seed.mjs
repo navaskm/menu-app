@@ -162,21 +162,24 @@ CREATE INDEX IF NOT EXISTS "Category_isActive_idx" ON "Category"("isActive");
 
 -- 5. Clean MenuItem table
 CREATE TABLE "MenuItem" (
-  "id"          TEXT NOT NULL,
-  "name"        TEXT NOT NULL,
-  "description" TEXT NOT NULL,
-  "price"       DECIMAL(10,2) NOT NULL,
-  "imageUrl"    TEXT,
-  "imageKey"    TEXT,
-  "isAvailable" BOOLEAN NOT NULL DEFAULT TRUE,
-  "categoryId"  TEXT NOT NULL,
-  "createdAt"   TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updatedAt"   TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "id"           TEXT NOT NULL,
+  "name"         TEXT NOT NULL,
+  "description"  TEXT NOT NULL,
+  "price"        DECIMAL(10,2) NOT NULL,
+  "imageUrl"     TEXT,
+  "imageKey"     TEXT,
+  "isAvailable"  BOOLEAN NOT NULL DEFAULT TRUE,
+  "categoryId"   TEXT NOT NULL,
+  "displayTable" INTEGER,
+  "tableOrder"   INTEGER,
+  "createdAt"    TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updatedAt"    TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY ("id"),
   FOREIGN KEY ("categoryId") REFERENCES "Category"("id") ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS "MenuItem_categoryId_isAvailable_idx" ON "MenuItem"("categoryId", "isAvailable");
 CREATE INDEX IF NOT EXISTS "MenuItem_name_idx" ON "MenuItem"("name");
+CREATE INDEX IF NOT EXISTS "MenuItem_displayTable_tableOrder_idx" ON "MenuItem"("displayTable", "tableOrder");
 
 -- 6. UploadCleanup table
 CREATE TABLE IF NOT EXISTS "UploadCleanup" (
@@ -229,15 +232,31 @@ async function main() {
 
   // Seed menu items
   console.log("\n── Seeding menu items…");
+  let itemIdx = 0;
   for (const [name, cat, price, description] of ITEMS) {
     const catId = categoryMap[cat];
     if (!catId) continue;
     const id = cuid();
+    let displayTable = null;
+    let tableOrder = null;
+
+    if (itemIdx < 6) {
+      displayTable = 1;
+      tableOrder = itemIdx + 1;
+    } else if (itemIdx < 12) {
+      displayTable = 2;
+      tableOrder = itemIdx - 6 + 1;
+    } else if (itemIdx < 15) {
+      displayTable = 3;
+      tableOrder = itemIdx - 12 + 1;
+    }
+    itemIdx++;
+
     await client.query(`
-      INSERT INTO "MenuItem" ("id", "name", "description", "price", "categoryId", "isAvailable", "updatedAt")
-      VALUES ($1, $2, $3, $4, $5, TRUE, CURRENT_TIMESTAMP)
-    `, [id, name, description, price, catId]);
-    console.log(`  ✓ ${name} — ₹${price}`);
+      INSERT INTO "MenuItem" ("id", "name", "description", "price", "categoryId", "displayTable", "tableOrder", "isAvailable", "updatedAt")
+      VALUES ($1, $2, $3, $4, $5, $6, $7, TRUE, CURRENT_TIMESTAMP)
+    `, [id, name, description, price, catId, displayTable, tableOrder]);
+    console.log(`  ✓ ${name} — ₹${price} [Table ${displayTable ?? "Unset"} #${tableOrder ?? "-"}]`);
   }
 
   await client.end();

@@ -1,7 +1,7 @@
 "use client";
-import { useEffect, useState, useRef, FormEvent, ChangeEvent } from "react";
+import { useEffect, useState, useMemo, useRef, FormEvent, ChangeEvent } from "react";
 import Link from "next/link";
-import { Plus, Edit2, Trash2, CheckCircle2, XCircle, ArrowLeft, LogOut, RefreshCw, X, Camera, Upload, Loader2, Utensils, CheckCircle, Layers, Users } from "lucide-react";
+import { Plus, Edit2, Trash2, CheckCircle2, XCircle, ArrowLeft, LogOut, RefreshCw, X, Camera, Upload, Loader2, Utensils, CheckCircle, Layers, Users, ArrowUp, ArrowDown, LayoutGrid, Check, Sparkles, AlertCircle } from "lucide-react";
 
 export type Role = "OWNER" | "MANAGER";
 
@@ -17,6 +17,8 @@ type MenuItem = {
   isAvailable: boolean;
   categoryId: string;
   category: { id: string; name: string };
+  displayTable?: number | null;
+  tableOrder?: number | null;
 };
 type Manager = { id: string; name: string; email: string; phone: string; password?: string; createdAt: string };
 
@@ -30,7 +32,7 @@ interface DashboardProps {
 export default function Dashboard({ role }: DashboardProps) {
   const isOwner = role === "OWNER";
   const [user, setUser] = useState<User | null>(null);
-  const [activeTab, setActiveTab] = useState<"menu" | "categories" | "managers">("menu");
+  const [activeTab, setActiveTab] = useState<"menu" | "tables" | "categories" | "managers">("menu");
 
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -40,6 +42,30 @@ export default function Dashboard({ role }: DashboardProps) {
   const [savingItem, setSavingItem] = useState(false);
   const [savingCategory, setSavingCategory] = useState(false);
   const [savingManager, setSavingManager] = useState(false);
+
+  // Table management states
+  const [addTableModalOpen, setAddTableModalOpen] = useState(false);
+  const [targetTableForAdd, setTargetTableForAdd] = useState<1 | 2 | 3 | null>(null);
+  const [tableSearchQuery, setTableSearchQuery] = useState("");
+  const [assigningTable, setAssigningTable] = useState(false);
+
+  // Computed display tables (Max 6 products per table)
+  const table1Items = useMemo(
+    () => menuItems.filter((i) => i.displayTable === 1).sort((a, b) => (a.tableOrder ?? 999) - (b.tableOrder ?? 999)),
+    [menuItems]
+  );
+  const table2Items = useMemo(
+    () => menuItems.filter((i) => i.displayTable === 2).sort((a, b) => (a.tableOrder ?? 999) - (b.tableOrder ?? 999)),
+    [menuItems]
+  );
+  const table3Items = useMemo(
+    () => menuItems.filter((i) => i.displayTable === 3).sort((a, b) => (a.tableOrder ?? 999) - (b.tableOrder ?? 999)),
+    [menuItems]
+  );
+  const unassignedItems = useMemo(
+    () => menuItems.filter((i) => !i.displayTable || i.displayTable < 1 || i.displayTable > 3),
+    [menuItems]
+  );
 
   // Deleting row states
   const [deletingItemId, setDeletingItemId] = useState<string | null>(null);
@@ -143,6 +169,72 @@ export default function Dashboard({ role }: DashboardProps) {
     window.location.href = "/";
   }
 
+  // ── Table Management Handlers ──────────────────────────────────────────────
+  async function handleAssignToTable(itemId: string, table: 1 | 2 | 3 | null, tableOrder?: number) {
+    setAssigningTable(true);
+    setActionError(null);
+    try {
+      const res = await fetch(`${API}/api/menu/tables/assign`, {
+        method: "PUT",
+        credentials: "include",
+        headers: getHeaders(true),
+        body: JSON.stringify({ itemId, displayTable: table, tableOrder }),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        setActionError(err.error ?? "Failed to update table assignment");
+        return;
+      }
+      await loadAllData();
+      broadcastDataChange();
+      setAddTableModalOpen(false);
+      setTargetTableForAdd(null);
+    } catch (err: unknown) {
+      setActionError(err instanceof Error ? err.message : "Could not connect to server");
+    } finally {
+      setAssigningTable(false);
+    }
+  }
+
+  async function handleReorderTable(table: 1 | 2 | 3, newOrderItems: MenuItem[]) {
+    setAssigningTable(true);
+    setActionError(null);
+    try {
+      const itemIds = newOrderItems.map((i) => i.id);
+      const res = await fetch(`${API}/api/menu/tables/reorder`, {
+        method: "PUT",
+        credentials: "include",
+        headers: getHeaders(true),
+        body: JSON.stringify({ table, itemIds }),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        setActionError(err.error ?? "Failed to reorder table");
+        return;
+      }
+      await loadAllData();
+      broadcastDataChange();
+    } catch (err: unknown) {
+      setActionError(err instanceof Error ? err.message : "Could not connect to server");
+    } finally {
+      setAssigningTable(false);
+    }
+  }
+
+  function moveItemInTable(table: 1 | 2 | 3, index: number, direction: "up" | "down") {
+    const currentItems = table === 1 ? [...table1Items] : table === 2 ? [...table2Items] : [...table3Items];
+    const targetIndex = direction === "up" ? index - 1 : index + 1;
+    if (targetIndex < 0 || targetIndex >= currentItems.length) return;
+    const temp = currentItems[index];
+    currentItems[index] = currentItems[targetIndex];
+    currentItems[targetIndex] = temp;
+    handleReorderTable(table, currentItems);
+  }
+
+  async function handleRemoveFromTable(itemId: string) {
+    await handleAssignToTable(itemId, null);
+  }
+
   function openAddItemModal() {
     setEditingItem(null);
     setUploadedImageUrl("");
@@ -228,6 +320,9 @@ export default function Dashboard({ role }: DashboardProps) {
         imageKey = uploadJson.data.key || null;
       }
 
+      const rawTable = form.get("displayTable") as string;
+      const displayTable = rawTable && rawTable !== "none" ? parseInt(rawTable, 10) : null;
+
       const payload = {
         name: form.get("name") as string,
         categoryId: form.get("categoryId") as string,
@@ -236,6 +331,7 @@ export default function Dashboard({ role }: DashboardProps) {
         imageUrl,
         imageKey,
         isAvailable: form.get("isAvailable") === "true",
+        displayTable,
       };
 
       const url = editingItem ? `${API}/api/menu/${editingItem.id}` : `${API}/api/menu`;
@@ -253,12 +349,7 @@ export default function Dashboard({ role }: DashboardProps) {
         return;
       }
 
-      const result = (await res.json()) as { data: MenuItem };
-      setMenuItems((prev) =>
-        editingItem
-          ? prev.map((item) => (item.id === editingItem.id ? result.data : item))
-          : [result.data, ...prev],
-      );
+      await loadAllData();
       closeItemModal();
       broadcastDataChange();
     } catch (err: unknown) {
@@ -609,6 +700,16 @@ export default function Dashboard({ role }: DashboardProps) {
             </button>
 
             <button
+              onClick={() => setActiveTab("tables")}
+              className={`shrink-0 rounded-full px-4 py-2 text-[12px] font-semibold transition-colors sm:px-5 sm:text-[13px] ${activeTab === "tables"
+                ? "bg-[#292524] text-white"
+                : "bg-white text-[#78716c] hover:bg-[#fff7ed]"
+                }`}
+            >
+              Display Tables ({table1Items.length + table2Items.length + table3Items.length}/18)
+            </button>
+
+            <button
               onClick={() => setActiveTab("categories")}
               className={`shrink-0 rounded-full px-4 py-2 text-[12px] font-semibold transition-colors sm:px-5 sm:text-[13px] ${activeTab === "categories"
                 ? "bg-[#292524] text-white"
@@ -640,6 +741,23 @@ export default function Dashboard({ role }: DashboardProps) {
                 className="flex w-full items-center justify-center gap-1.5 rounded-full bg-[#e58b45] px-4 py-2.5 text-[12px] font-bold text-white transition-colors hover:bg-[#d4793a] sm:w-auto"
               >
                 <Plus size={16} /> Add Menu Item
+              </button>
+            )}
+
+            {activeTab === "tables" && (
+              <button
+                onClick={() => {
+                  setActionError(null);
+                  setTableSearchQuery("");
+                  // choose the first table that has space
+                  const firstAvailable = (table1Items.length < 6 ? 1 : table2Items.length < 6 ? 2 : table3Items.length < 6 ? 3 : 1) as 1 | 2 | 3;
+                  setTargetTableForAdd(firstAvailable);
+                  setAddTableModalOpen(true);
+                }}
+                disabled={table1Items.length >= 6 && table2Items.length >= 6 && table3Items.length >= 6}
+                className="flex w-full items-center justify-center gap-1.5 rounded-full bg-[#e58b45] px-4 py-2.5 text-[12px] font-bold text-white transition-colors hover:bg-[#d4793a] disabled:opacity-50 sm:w-auto"
+              >
+                <Plus size={16} /> Assign Dish to Table
               </button>
             )}
 
@@ -748,6 +866,11 @@ export default function Dashboard({ role }: DashboardProps) {
                                     >
                                       {item.name}
                                     </span>
+                                    {item.displayTable ? (
+                                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800 border border-amber-200">
+                                        Table {item.displayTable} (#{item.tableOrder ?? "-"})
+                                      </span>
+                                    ) : null}
                                     {isDeleting && (
                                       <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700 animate-pulse tracking-wide uppercase">
                                         Deleting...
@@ -833,6 +956,315 @@ export default function Dashboard({ role }: DashboardProps) {
                       )}
                     </tbody>
                   </table>
+                </div>
+              </div>
+            )}
+
+            {/* ── DISPLAY TABLES TAB ────────────────────────────────────────── */}
+            {activeTab === "tables" && (
+              <div className="space-y-6">
+                {/* Intro guide banner */}
+                <div className="rounded-xl border border-[#e5e1dc] bg-[#faf8f5] p-4 sm:p-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <Sparkles size={18} className="text-[#e58b45]" />
+                        <h2 className="text-[17px] sm:text-[19px] font-bold text-[#292524] [font-family:Georgia,serif]">
+                          Home Page Priority Display Tables
+                        </h2>
+                      </div>
+                      <p className="mt-1 text-[12px] sm:text-[13px] text-[#78716c] leading-relaxed max-w-[760px]">
+                        Control the exact products shown first on the public Home page. Organize up to <strong>6 products per table</strong>. 
+                        <strong> Table 1</strong> dishes show first, followed by <strong>Table 2</strong>, then <strong>Table 3</strong>. 
+                        Any new or unassigned dishes will display in the default list after all 3 tables.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 text-[12px] font-medium text-[#78716c]">
+                      <span className="rounded-full bg-white px-3 py-1.5 border border-[#e5e1dc] font-semibold text-[#292524] shadow-xs">
+                        {table1Items.length + table2Items.length + table3Items.length} / 18 Placed
+                      </span>
+                      <span className="rounded-full bg-white px-3 py-1.5 border border-[#e5e1dc] shadow-xs">
+                        {unassignedItems.length} Unassigned
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 3 Display Tables */}
+                {[
+                  {
+                    num: 1 as const,
+                    title: "Table 1",
+                    badge: "1st on Home Page",
+                    badgeColor: "bg-emerald-50 text-emerald-800 border-emerald-200",
+                    items: table1Items,
+                    desc: "Top 6 dishes shown at the very beginning of the Home page menu.",
+                  },
+                  {
+                    num: 2 as const,
+                    title: "Table 2",
+                    badge: "2nd on Home Page",
+                    badgeColor: "bg-blue-50 text-blue-800 border-blue-200",
+                    items: table2Items,
+                    desc: "6 dishes displayed immediately after Table 1 on the Home page.",
+                  },
+                  {
+                    num: 3 as const,
+                    title: "Table 3",
+                    badge: "3rd on Home Page",
+                    badgeColor: "bg-purple-50 text-purple-800 border-purple-200",
+                    items: table3Items,
+                    desc: "6 dishes displayed immediately after Table 2 on the Home page.",
+                  },
+                ].map((tbl) => {
+                  const isFull = tbl.items.length >= 6;
+                  return (
+                    <div
+                      key={tbl.num}
+                      className="rounded-[14px] border border-[#e5e1dc] bg-white shadow-xs overflow-hidden"
+                    >
+                      {/* Table Header */}
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-[#e5e1dc] bg-[#faf8f5] px-4 py-3.5 sm:px-5 gap-2">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <h3 className="text-[16px] sm:text-[17px] font-bold text-[#292524] [font-family:Georgia,serif]">
+                            {tbl.title}
+                          </h3>
+                          <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${tbl.badgeColor}`}>
+                            {tbl.badge}
+                          </span>
+                          <span className="text-[12px] text-[#78716c]">
+                            ({tbl.items.length} / 6 products)
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={isFull || assigningTable || unassignedItems.length === 0}
+                            onClick={() => {
+                              setActionError(null);
+                              setTableSearchQuery("");
+                              setTargetTableForAdd(tbl.num);
+                              setAddTableModalOpen(true);
+                            }}
+                            className="flex items-center gap-1.5 rounded-full bg-[#292524] px-3.5 py-1.5 text-[12px] font-semibold text-white transition-colors hover:bg-[#44403c] disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            <Plus size={14} />
+                            {isFull ? "Table Full (6/6)" : `Add to ${tbl.title}`}
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* 6 Slots Grid */}
+                      <div className="p-4 sm:p-5">
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                          {/* Render filled slots */}
+                          {tbl.items.map((item, idx) => (
+                            <div
+                              key={item.id}
+                              className="relative flex flex-col justify-between rounded-xl border border-[#eae7e2] bg-white p-3.5 shadow-xs transition-shadow hover:shadow-sm"
+                            >
+                              <div className="flex items-start gap-3">
+                                {/* Thumbnail */}
+                                <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-[#faf8f5] border border-[#eae7e2]">
+                                  {item.imageUrl ? (
+                                    <img src={item.imageUrl} alt="" className="h-full w-full object-cover" />
+                                  ) : (
+                                    <div className="grid h-full w-full place-items-center text-xl">🍔</div>
+                                  )}
+                                  <span className="absolute left-1 top-1 rounded bg-[#292524]/80 px-1 text-[9px] font-bold text-white">
+                                    #{idx + 1}
+                                  </span>
+                                </div>
+
+                                <div className="min-w-0 flex-1">
+                                  <h4 className="truncate text-[13px] font-bold text-[#292524]">{item.name}</h4>
+                                  <span className="inline-block mt-0.5 rounded bg-[#f5f2ed] px-2 py-0.5 text-[10px] font-medium text-[#78716c]">
+                                    {item.category?.name ?? "Dish"}
+                                  </span>
+                                  <div className="mt-1 flex items-center justify-between">
+                                    <span className="text-[12px] font-bold text-[#e58b45]">₹{item.price}</span>
+                                    <span
+                                      className={`text-[10px] font-semibold ${
+                                        item.isAvailable ? "text-emerald-700" : "text-red-600"
+                                      }`}
+                                    >
+                                      {item.isAvailable ? "● Available" : "○ Sold Out"}
+                                    </span>
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* Slot Controls */}
+                              <div className="mt-3 flex items-center justify-between border-t border-[#f0ece6] pt-2.5">
+                                <div className="flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    title="Move up in order"
+                                    disabled={idx === 0 || assigningTable}
+                                    onClick={() => moveItemInTable(tbl.num, idx, "up")}
+                                    className="flex h-7 w-7 items-center justify-center rounded border border-[#e5e1dc] text-[#78716c] hover:bg-[#faf8f5] hover:text-[#292524] disabled:opacity-30"
+                                  >
+                                    <ArrowUp size={13} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    title="Move down in order"
+                                    disabled={idx === tbl.items.length - 1 || assigningTable}
+                                    onClick={() => moveItemInTable(tbl.num, idx, "down")}
+                                    className="flex h-7 w-7 items-center justify-center rounded border border-[#e5e1dc] text-[#78716c] hover:bg-[#faf8f5] hover:text-[#292524] disabled:opacity-30"
+                                  >
+                                    <ArrowDown size={13} />
+                                  </button>
+
+                                  {/* Quick Switch Table */}
+                                  <select
+                                    disabled={assigningTable}
+                                    value={String(tbl.num)}
+                                    onChange={(e) => {
+                                      const val = e.target.value;
+                                      if (val === "none") {
+                                        handleRemoveFromTable(item.id);
+                                      } else {
+                                        const newTbl = parseInt(val, 10) as 1 | 2 | 3;
+                                        handleAssignToTable(item.id, newTbl);
+                                      }
+                                    }}
+                                    className="h-7 rounded border border-[#e5e1dc] bg-white px-1.5 text-[10px] font-medium text-[#78716c] outline-none"
+                                    title="Switch table"
+                                  >
+                                    <option value="1" disabled={tbl.num !== 1 && table1Items.length >= 6}>
+                                      To Table 1 {tbl.num !== 1 && table1Items.length >= 6 ? "(Full)" : ""}
+                                    </option>
+                                    <option value="2" disabled={tbl.num !== 2 && table2Items.length >= 6}>
+                                      To Table 2 {tbl.num !== 2 && table2Items.length >= 6 ? "(Full)" : ""}
+                                    </option>
+                                    <option value="3" disabled={tbl.num !== 3 && table3Items.length >= 6}>
+                                      To Table 3 {tbl.num !== 3 && table3Items.length >= 6 ? "(Full)" : ""}
+                                    </option>
+                                    <option value="none">Remove from table</option>
+                                  </select>
+                                </div>
+
+                                <button
+                                  type="button"
+                                  title="Remove from table (moves to unassigned)"
+                                  disabled={assigningTable}
+                                  onClick={() => handleRemoveFromTable(item.id)}
+                                  className="flex h-7 items-center gap-1 rounded px-2 text-[11px] font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
+                                >
+                                  <X size={13} /> Remove
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+
+                          {/* Render empty slots up to 6 */}
+                          {Array.from({ length: 6 - tbl.items.length }).map((_, emptyIdx) => {
+                            const slotNumber = tbl.items.length + emptyIdx + 1;
+                            return (
+                              <button
+                                key={`empty-${slotNumber}`}
+                                type="button"
+                                disabled={assigningTable || unassignedItems.length === 0}
+                                onClick={() => {
+                                  setActionError(null);
+                                  setTableSearchQuery("");
+                                  setTargetTableForAdd(tbl.num);
+                                  setAddTableModalOpen(true);
+                                }}
+                                className="flex min-h-[110px] flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#e5e1dc] bg-[#faf8f5]/60 p-4 text-center transition-all hover:border-[#e58b45] hover:bg-[#fff7ed]/50 disabled:cursor-not-allowed disabled:opacity-40"
+                              >
+                                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#78716c] shadow-2xs border border-[#eae7e2] mb-1.5">
+                                  <Plus size={14} />
+                                </div>
+                                <span className="text-[12px] font-bold text-[#292524]">
+                                  Slot #{slotNumber} Available
+                                </span>
+                                <span className="mt-0.5 text-[10px] text-[#a8a29e]">
+                                  {unassignedItems.length > 0 ? "Click to assign dish" : "No unassigned dishes"}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {/* Unassigned Dishes section */}
+                <div className="rounded-[14px] border border-[#e5e1dc] bg-white p-4 sm:p-5 shadow-xs">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-[#e5e1dc] pb-3 mb-4">
+                    <div>
+                      <h3 className="text-[16px] font-bold text-[#292524] [font-family:Georgia,serif]">
+                        Unassigned Dishes ({unassignedItems.length})
+                      </h3>
+                      <p className="text-[12px] text-[#78716c]">
+                        These dishes have no table assigned. On the Home page, they display in default order after all 3 tables above.
+                      </p>
+                    </div>
+                  </div>
+
+                  {unassignedItems.length === 0 ? (
+                    <div className="py-8 text-center text-[13px] text-[#a8a29e]">
+                      All dishes are currently assigned to Table 1, Table 2, or Table 3!
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                      {unassignedItems.map((dish) => (
+                        <div
+                          key={dish.id}
+                          className="flex items-center justify-between rounded-xl border border-[#eae7e2] p-2.5 bg-[#faf8f5]/40"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="h-10 w-10 shrink-0 overflow-hidden rounded-md bg-[#faf8f5] border border-[#eae7e2]">
+                              {dish.imageUrl ? (
+                                <img src={dish.imageUrl} alt="" className="h-full w-full object-cover" />
+                              ) : (
+                                <div className="grid h-full w-full place-items-center text-sm">🍔</div>
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="truncate text-[12px] font-bold text-[#292524]">{dish.name}</p>
+                              <p className="text-[10px] text-[#78716c]">₹{dish.price} • {dish.category?.name}</p>
+                            </div>
+                          </div>
+
+                          {/* Quick assign buttons */}
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              disabled={table1Items.length >= 6 || assigningTable}
+                              onClick={() => handleAssignToTable(dish.id, 1)}
+                              className="rounded bg-white border border-[#e5e1dc] px-2 py-1 text-[10px] font-bold text-emerald-800 hover:bg-emerald-50 disabled:opacity-30"
+                              title="Assign to Table 1"
+                            >
+                              + T1
+                            </button>
+                            <button
+                              type="button"
+                              disabled={table2Items.length >= 6 || assigningTable}
+                              onClick={() => handleAssignToTable(dish.id, 2)}
+                              className="rounded bg-white border border-[#e5e1dc] px-2 py-1 text-[10px] font-bold text-blue-800 hover:bg-blue-50 disabled:opacity-30"
+                              title="Assign to Table 2"
+                            >
+                              + T2
+                            </button>
+                            <button
+                              type="button"
+                              disabled={table3Items.length >= 6 || assigningTable}
+                              onClick={() => handleAssignToTable(dish.id, 3)}
+                              className="rounded bg-white border border-[#e5e1dc] px-2 py-1 text-[10px] font-bold text-purple-800 hover:bg-purple-50 disabled:opacity-30"
+                              title="Assign to Table 3"
+                            >
+                              + T3
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             )}

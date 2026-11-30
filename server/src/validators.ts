@@ -15,6 +15,19 @@ export const menuSchema = z.object({
   imageUrl: z.string().url("Valid image URL is required").min(1, "Dish image is required"),
   imageKey: z.string().max(300).optional().nullable(),
   isAvailable: z.boolean().optional(),
+  displayTable: z.coerce.number().int().min(1).max(3).optional().nullable(),
+  tableOrder: z.coerce.number().int().min(1).max(6).optional().nullable(),
+});
+
+export const tableAssignmentSchema = z.object({
+  itemId: z.string().min(1, "Item ID is required"),
+  displayTable: z.coerce.number().int().min(1).max(3).optional().nullable(),
+  tableOrder: z.coerce.number().int().min(1).max(6).optional().nullable(),
+});
+
+export const tableReorderSchema = z.object({
+  table: z.coerce.number().int().min(1).max(3),
+  itemIds: z.array(z.string()).max(6, "Each table can contain at most 6 products"),
 });
 
 export const categorySchema = z.object({

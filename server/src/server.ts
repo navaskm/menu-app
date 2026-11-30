@@ -10,7 +10,7 @@ import { z } from "zod";
 import { db } from "./db.js";
 import { env } from "./config.js";
 import { clearSession, createSession, hashPassword, publicUser, requireAuth, requireRole, verifyPassword } from "./auth.js";
-import { categorySchema, createManagerSchema, loginSchema, managerSchema, menuSchema, parseBody, updateManagerSchema } from "./validators.js";
+import { categorySchema, createManagerSchema, loginSchema, managerSchema, menuSchema, parseBody, tableAssignmentSchema, tableReorderSchema, updateManagerSchema } from "./validators.js";
 
 const app = express();
 app.use(helmet());
@@ -48,7 +48,15 @@ const cleanItem = (item: {
   imageKey?: string | null;
   isAvailable: boolean;
   category: { id: string; name: string };
-}) => ({ ...item, price: Number(item.price), imageKey: item.imageKey ?? null });
+  displayTable?: number | null;
+  tableOrder?: number | null;
+}) => ({
+  ...item,
+  price: Number(item.price),
+  imageKey: item.imageKey ?? null,
+  displayTable: item.displayTable ?? null,
+  tableOrder: item.tableOrder ?? null,
+});
 
 async function deleteCloudinaryImage(imageKey?: string | null, imageUrl?: string | null) {
   try {
@@ -94,11 +102,25 @@ app.get("/api/categories", async (_req, res, next) => {
 
 app.get("/api/menu", async (_req, res, next) => {
   try {
-    const data = (await db.menuItem.findMany({
+    const rawItems = await db.menuItem.findMany({
       include: { category: { select: { id: true, name: true } } },
       orderBy: { createdAt: "asc" },
-    })).map(cleanItem);
-    res.json({ data });
+    });
+
+    // 3 Display Tables: Table 1 -> Table 2 -> Table 3 -> Unassigned (createdAt asc)
+    const sorted = [...rawItems].sort((a, b) => {
+      const aTable = a.displayTable ?? null;
+      const bTable = b.displayTable ?? null;
+      if (aTable !== null && bTable !== null) {
+        if (aTable !== bTable) return aTable - bTable;
+        return (a.tableOrder ?? 999) - (b.tableOrder ?? 999);
+      }
+      if (aTable !== null && bTable === null) return -1;
+      if (aTable === null && bTable !== null) return 1;
+      return 0; // retain createdAt asc order
+    });
+
+    res.json({ data: sorted.map(cleanItem) });
   } catch (e) {
     next(e);
   }
@@ -222,6 +244,18 @@ app.post("/api/menu", requireAuth, async (req, res, next) => {
     });
     if (!category) return res.status(400).json({ error: "Invalid category" });
 
+    let displayTable = input.displayTable ?? null;
+    let tableOrder = input.tableOrder ?? null;
+    if (displayTable) {
+      const count = await db.menuItem.count({ where: { displayTable } });
+      if (count >= 6) {
+        return res.status(400).json({ error: `Table ${displayTable} already has maximum 6 products` });
+      }
+      if (!tableOrder) {
+        tableOrder = count + 1;
+      }
+    }
+
     const item = await db.menuItem.create({
       data: {
         name: input.name,
@@ -231,10 +265,66 @@ app.post("/api/menu", requireAuth, async (req, res, next) => {
         imageKey: input.imageKey || null,
         isAvailable: input.isAvailable ?? true,
         categoryId: category.id,
+        displayTable,
+        tableOrder,
       },
       include: { category: { select: { id: true, name: true } } },
     });
     res.status(201).json({ data: cleanItem(item) });
+  } catch (e) {
+    next(e);
+  }
+});
+
+// ── Table Assignment & Reorder APIs ──────────────────────────────────────────
+
+app.put("/api/menu/tables/assign", requireAuth, async (req, res, next) => {
+  try {
+    const input = parseBody(tableAssignmentSchema, req.body);
+    const item = await db.menuItem.findUnique({ where: { id: input.itemId } });
+    if (!item) return res.status(404).json({ error: "Menu item not found" });
+
+    const targetTable = input.displayTable ?? null;
+    if (targetTable) {
+      const count = await db.menuItem.count({
+        where: { displayTable: targetTable, id: { not: item.id } },
+      });
+      if (count >= 6) {
+        return res.status(400).json({ error: `Table ${targetTable} is full (maximum 6 products)` });
+      }
+      const order = input.tableOrder ?? (count + 1);
+      const updated = await db.menuItem.update({
+        where: { id: item.id },
+        data: { displayTable: targetTable, tableOrder: order },
+        include: { category: { select: { id: true, name: true } } },
+      });
+      return res.json({ data: cleanItem(updated) });
+    } else {
+      const updated = await db.menuItem.update({
+        where: { id: item.id },
+        data: { displayTable: null, tableOrder: null },
+        include: { category: { select: { id: true, name: true } } },
+      });
+      return res.json({ data: cleanItem(updated) });
+    }
+  } catch (e) {
+    next(e);
+  }
+});
+
+app.put("/api/menu/tables/reorder", requireAuth, async (req, res, next) => {
+  try {
+    const input = parseBody(tableReorderSchema, req.body);
+    const { table, itemIds } = input;
+
+    for (let i = 0; i < itemIds.length; i++) {
+      await db.menuItem.update({
+        where: { id: itemIds[i] },
+        data: { displayTable: table, tableOrder: i + 1 },
+      });
+    }
+
+    res.json({ ok: true, message: `Table ${table} reordered` });
   } catch (e) {
     next(e);
   }
@@ -246,6 +336,17 @@ app.put("/api/menu/:id", requireAuth, async (req, res, next) => {
     const input = parseBody(menuSchema.partial(), req.body);
     const existing = await db.menuItem.findUnique({ where: { id } });
     if (!existing) return res.status(404).json({ error: "Menu item not found" });
+
+    if (input.displayTable !== undefined && input.displayTable !== null) {
+      if (input.displayTable !== existing.displayTable) {
+        const count = await db.menuItem.count({
+          where: { displayTable: input.displayTable, id: { not: existing.id } },
+        });
+        if (count >= 6) {
+          return res.status(400).json({ error: `Table ${input.displayTable} already has maximum 6 products` });
+        }
+      }
+    }
 
     // If an image is updated with a different one, delete the old image from Cloudinary
     if (input.imageUrl && existing.imageUrl && input.imageUrl !== existing.imageUrl) {
@@ -262,6 +363,8 @@ app.put("/api/menu/:id", requireAuth, async (req, res, next) => {
         ...(input.imageUrl !== undefined ? { imageUrl: input.imageUrl || null } : {}),
         ...(input.imageKey !== undefined ? { imageKey: input.imageKey || null } : {}),
         ...(input.isAvailable !== undefined ? { isAvailable: input.isAvailable } : {}),
+        ...(input.displayTable !== undefined ? { displayTable: input.displayTable } : {}),
+        ...(input.tableOrder !== undefined ? { tableOrder: input.tableOrder } : {}),
       },
       include: { category: { select: { id: true, name: true } } },
     });

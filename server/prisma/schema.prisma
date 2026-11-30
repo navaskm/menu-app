@@ -40,20 +40,23 @@ model Category {
 }
 
 model MenuItem {
-  id          String   @id @default(cuid())
-  name        String
-  description String
-  price       Decimal  @db.Decimal(10, 2)
-  imageUrl    String?
-  imageKey    String?
-  isAvailable Boolean  @default(true)
-  categoryId  String
-  category    Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id           String   @id @default(cuid())
+  name         String
+  description  String
+  price        Decimal  @db.Decimal(10, 2)
+  imageUrl     String?
+  imageKey     String?
+  isAvailable  Boolean  @default(true)
+  categoryId   String
+  category     Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  displayTable Int?
+  tableOrder   Int?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   @@index([categoryId, isAvailable])
   @@index([name])
+  @@index([displayTable, tableOrder])
 }
 
 model UploadCleanup {
