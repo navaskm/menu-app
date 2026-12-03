@@ -701,7 +701,7 @@ export default function Dashboard({ role }: DashboardProps) {
               onClick={() => setActiveTab("menu")}
               className={`shrink-0 rounded-full px-4 py-2 text-[12px] font-semibold transition-colors sm:px-5 sm:text-[13px] ${activeTab === "menu"
                 ? "bg-[#292524] text-white"
-                : "bg-white text-[#78716c] hover:bg-[#fff7ed]"
+                : "bg-white text-[#78716Fc] hover:bg-[#fff7ed]"
                 }`}
             >
               Menu Items ({menuItems.length})
@@ -1134,12 +1134,12 @@ export default function Dashboard({ role }: DashboardProps) {
                             <RefreshCw className="animate-spin" size={14} /> Updating table priorities…
                           </div>
                         )}
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        <div className="flex gap-3 overflow-x-auto pb-3 snap-x snap-mandatory scrollbar-thin">
                           {/* Render filled slots */}
                           {tbl.items.map((item, idx) => (
                             <div
                               key={item.id}
-                              className="relative flex flex-col justify-between rounded-xl border border-[#eae7e2] bg-white p-3.5 shadow-xs transition-shadow hover:shadow-sm"
+                              className="relative flex w-[260px] min-w-[260px] shrink-0 snap-start flex-col justify-between rounded-xl border border-[#eae7e2] bg-white p-3.5 shadow-xs transition-shadow hover:shadow-sm"
                             >
                               <div className="flex items-start gap-3">
                                 {/* Thumbnail */}
@@ -1254,16 +1254,20 @@ export default function Dashboard({ role }: DashboardProps) {
                                   setTargetTableForAdd(tbl.num);
                                   setAddTableModalOpen(true);
                                 }}
-                                className="flex min-h-[110px] flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#e5e1dc] bg-[#faf8f5]/60 p-4 text-center transition-all hover:border-[#e58b45] hover:bg-[#fff7ed]/50 disabled:cursor-not-allowed disabled:opacity-40"
+                                className="flex min-h-[140px] w-[260px] min-w-[260px] shrink-0 snap-start flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#e5e1dc] bg-[#faf8f5]/60 p-4 text-center transition-all hover:border-[#e58b45] hover:bg-[#fff7ed]/50 disabled:cursor-not-allowed disabled:opacity-40"
                               >
-                                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#78716c] shadow-2xs border border-[#eae7e2] mb-1.5">
+                                <div className="mb-1.5 flex h-8 w-8 items-center justify-center rounded-full border border-[#eae7e2] bg-white text-[#78716c] shadow-2xs">
                                   <Plus size={14} />
                                 </div>
+
                                 <span className="text-[12px] font-bold text-[#292524]">
                                   Slot #{slotNumber} Available
                                 </span>
+
                                 <span className="mt-0.5 text-[10px] text-[#a8a29e]">
-                                  {unassignedItems.length > 0 ? "Click to assign dish" : "No unassigned dishes"}
+                                  {unassignedItems.length > 0
+                                    ? "Click to assign dish"
+                                    : "No unassigned dishes"}
                                 </span>
                               </button>
                             );
